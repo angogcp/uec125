@@ -1,0 +1,1060 @@
+{% extends "base.html" %}
+
+{% block title %}开始练习 - UEC125 学习平台{% endblock %}
+
+{% block extra_css %}
+<style>
+.filter-card {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.question-counter {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+}
+.counter-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+.badge-year {
+    background-color: #17a2b8;
+}
+.badge-subject {
+    background-color: #28a745;
+}
+.badge-grade {
+    background-color: #fd7e14;
+}
+.badge-type {
+    background-color: #6f42c1;
+}
+.select-all-buttons {
+    margin-top: 10px;
+}
+.select-all-buttons .btn {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-0">
+            <i class="fas fa-pencil-alt me-2 text-primary"></i>
+            开始练习
+        </h2>
+        <p class="text-muted">选择您想要练习的内容范围，系统已导入888道真题</p>
+    </div>
+</div>
+
+<!-- Filter Options -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card filter-card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>筛选条件
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="practiceForm" method="POST" action="{{ url_for('practice.start_session') }}">
+                    <div class="row">
+                        <!-- Year Filter -->
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-calendar-alt me-1"></i>考试年份
+                            </label>
+                            <select class="form-select" name="years" multiple size="6" id="yearSelect" onchange="updateQuestionCount()">
+                                {% for year in range(2011, 2021) %}
+                                <option value="{{ year }}" {% if year == 2020 %}selected{% endif %}>{{ year }}年</option>
+                                {% endfor %}
+                            </select>
+                            <div class="select-all-buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllYears()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearYearSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">按住Ctrl键可多选</small>
+                        </div>
+                        
+                        <!-- Subject Filter -->
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-book me-1"></i>科目
+                            </label>
+                            <select class="form-select" name="subjects" multiple size="3" id="subjectSelect" onchange="updateQuestionCount()">
+                                <option value="数学" selected>数学</option>
+                                <option value="科学">科学</option>
+                            </select>
+                            <div class="select-all-buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllSubjects()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearSubjectSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Grade Filter -->
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-graduation-cap me-1"></i>年级
+                            </label>
+                            <select class="form-select" name="grades" multiple size="4" id="gradeSelect" onchange="updateQuestionCount()">
+                                <option value="初一" selected>初一</option>
+                                <option value="初二">初二</option>
+                                <option value="初三">初三</option>
+                            </select>
+                            <div class="select-all-buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllGrades()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearGradeSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Question Type Filter -->
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-question-circle me-1"></i>题型
+                            </label>
+                            <select class="form-select" name="question_types" multiple size="3" id="questionTypeSelect" onchange="updateQuestionCount()">
+                                <option value="选择题" selected>选择题</option>
+                                <option value="作答题">作答题</option>
+                            </select>
+                            <div class="select-all-buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllTypes()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearTypeSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chapter Filter (Dynamic) -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-list me-1"></i>章节 (可选)
+                            </label>
+                            <div id="chapterContainer">
+                                <select class="form-select" name="chapters" multiple size="4" id="chapterSelect" onchange="updateQuestionCount()">
+                                    <option value="">请先选择科目和年级</option>
+                                </select>
+                            </div>
+                            <div class="select-all-buttons">
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllChapters()">
+                                    <i class="fas fa-check-double me-1"></i>全选章节
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearChapterSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">不选择章节将包含所选科目年级的所有题目</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Practice Settings -->
+                    <div class="row mt-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-hourglass-half me-1"></i>练习时长（分钟）
+                            </label>
+                            <select class="form-select" name="duration">
+                                <option value="10">10分钟 (快速练习)</option>
+                                <option value="20" selected>20分钟 (标准练习)</option>
+                                <option value="30">30分钟 (强化练习)</option>
+                                <option value="45">45分钟 (深度练习)</option>
+                                <option value="60">60分钟 (模拟考试)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-random me-1"></i>题目顺序
+                            </label>
+                            <select class="form-select" name="shuffle">
+                                <option value="1" selected>随机顺序</option>
+                                <option value="0">按年份顺序</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg px-5" id="startPracticeBtn" disabled>
+                            <i class="fas fa-play me-2"></i>开始练习
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Question Counter Sidebar -->
+    <div class="col-lg-4">
+        <div class="question-counter mb-4">
+            <div class="counter-number" id="questionCount">0</div>
+            <div class="h5 mb-0">道题目匹配</div>
+            <small class="text-light opacity-75">实时更新</small>
+        </div>
+        
+        <!-- Current Filters Display -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-tags me-2"></i>当前筛选
+                </h6>
+            </div>
+            <div class="card-body" id="currentFilters">
+                <p class="text-muted mb-0">请选择筛选条件</p>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>题库统计
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="h4 text-primary mb-1">888</div>
+                        <small class="text-muted">总题目</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="h4 text-success mb-1">10</div>
+                        <small class="text-muted">年份范围</small>
+                    </div>
+                </div>
+                <hr class="my-2">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="h5 text-info mb-1">2</div>
+                        <small class="text-muted">科目</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="h5 text-warning mb-1">3</div>
+                        <small class="text-muted">年级</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let chapterData = {};
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    loadChapterData();
+    updateQuestionCount();
+    updateCurrentFilters();
+});
+
+// Selection helper functions
+function selectAllYears() {
+    const select = document.getElementById('yearSelect');
+    for (let option of select.options) {
+        option.selected = true;
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function clearYearSelection() {
+    const select = document.getElementById('yearSelect');
+    for (let option of select.options) {
+        option.selected = false;
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function selectAllSubjects() {
+    const select = document.getElementById('subjectSelect');
+    for (let option of select.options) {
+        option.selected = true;
+    }
+    updateChapterOptions();
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function clearSubjectSelection() {
+    const select = document.getElementById('subjectSelect');
+    for (let option of select.options) {
+        option.selected = false;
+    }
+    updateChapterOptions();
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function selectAllGrades() {
+    const select = document.getElementById('gradeSelect');
+    for (let option of select.options) {
+        option.selected = true;
+    }
+    updateChapterOptions();
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function clearGradeSelection() {
+    const select = document.getElementById('gradeSelect');
+    for (let option of select.options) {
+        option.selected = false;
+    }
+    updateChapterOptions();
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function selectAllTypes() {
+    const select = document.getElementById('questionTypeSelect');
+    for (let option of select.options) {
+        option.selected = true;
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function clearTypeSelection() {
+    const select = document.getElementById('questionTypeSelect');
+    for (let option of select.options) {
+        option.selected = false;
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function selectAllChapters() {
+    const select = document.getElementById('chapterSelect');
+    for (let option of select.options) {
+        if (option.value) {
+            option.selected = true;
+        }
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+function clearChapterSelection() {
+    const select = document.getElementById('chapterSelect');
+    for (let option of select.options) {
+        option.selected = false;
+    }
+    updateQuestionCount();
+    updateCurrentFilters();
+}
+
+// Load chapter data
+function loadChapterData() {
+    fetch('/practice/get_chapters')
+        .then(response => response.json())
+        .then(data => {
+            chapterData = data;
+            updateChapterOptions();
+        })
+        .catch(error => {
+            console.error('Error loading chapters:', error);
+        });
+}
+
+// Update chapter options based on selected subjects and grades
+function updateChapterOptions() {
+    const subjects = getSelectedValues('subjectSelect');
+    const grades = getSelectedValues('gradeSelect');
+    const chapterSelect = document.getElementById('chapterSelect');
+    
+    // Clear existing options
+    chapterSelect.innerHTML = '';
+    
+    if (subjects.length === 0 || grades.length === 0) {
+        chapterSelect.innerHTML = '<option value="">请先选择科目和年级</option>';
+        return;
+    }
+    
+    let hasChapters = false;
+    
+    // Add chapters for selected subjects and grades
+    subjects.forEach(subject => {
+        grades.forEach(grade => {
+            const key = `${subject}-${grade}`;
+            if (chapterData[key] && chapterData[key].length > 0) {
+                // Add subject-grade group header
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = `${subject} ${grade}`;
+                
+                chapterData[key].forEach(chapter => {
+                    const option = document.createElement('option');
+                    option.value = chapter.id;
+                    option.textContent = chapter.name;
+                    optgroup.appendChild(option);
+                    hasChapters = true;
+                });
+                
+                chapterSelect.appendChild(optgroup);
+            }
+        });
+    });
+    
+    if (!hasChapters) {
+        chapterSelect.innerHTML = '<option value="">暂无可用章节</option>';
+    }
+}
+
+// Get selected values from a multi-select
+function getSelectedValues(selectId) {
+    const select = document.getElementById(selectId);
+    return Array.from(select.selectedOptions).map(option => option.value).filter(value => value);
+}
+
+// Update question count
+function updateQuestionCount() {
+    const formData = new FormData();
+    
+    // Get all selected filters
+    const years = getSelectedValues('yearSelect');
+    const subjects = getSelectedValues('subjectSelect');
+    const grades = getSelectedValues('gradeSelect');
+    const types = getSelectedValues('questionTypeSelect');
+    const chapters = getSelectedValues('chapterSelect');
+    
+    // Add to form data
+    years.forEach(year => formData.append('years', year));
+    subjects.forEach(subject => formData.append('subjects', subject));
+    grades.forEach(grade => formData.append('grades', grade));
+    types.forEach(type => formData.append('question_types', type));
+    chapters.forEach(chapter => formData.append('chapters', chapter));
+    
+    // Fetch question count
+    fetch('/practice/count_questions', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        const count = data.count || 0;
+        document.getElementById('questionCount').textContent = count;
+        
+        // Enable/disable start button
+        const startBtn = document.getElementById('startPracticeBtn');
+        if (count > 0) {
+            startBtn.disabled = false;
+            startBtn.classList.remove('btn-secondary');
+            startBtn.classList.add('btn-primary');
+        } else {
+            startBtn.disabled = true;
+            startBtn.classList.remove('btn-primary');
+            startBtn.classList.add('btn-secondary');
+        }
+        
+        updateCurrentFilters();
+    })
+    .catch(error => {
+        console.error('Error counting questions:', error);
+        document.getElementById('questionCount').textContent = '0';
+    });
+}
+
+// Update current filters display
+function updateCurrentFilters() {
+    const years = getSelectedValues('yearSelect');
+    const subjects = getSelectedValues('subjectSelect');
+    const grades = getSelectedValues('gradeSelect');
+    const types = getSelectedValues('questionTypeSelect');
+    const chapters = getSelectedValues('chapterSelect');
+    
+    let filtersHtml = '';
+    
+    if (years.length > 0) {
+        filtersHtml += `<span class="badge badge-year me-1 mb-1">年份: ${years.join(', ')}</span>`;
+    }
+    
+    if (subjects.length > 0) {
+        filtersHtml += `<span class="badge badge-subject me-1 mb-1">科目: ${subjects.join(', ')}</span>`;
+    }
+    
+    if (grades.length > 0) {
+        filtersHtml += `<span class="badge badge-grade me-1 mb-1">年级: ${grades.join(', ')}</span>`;
+    }
+    
+    if (types.length > 0) {
+        filtersHtml += `<span class="badge badge-type me-1 mb-1">题型: ${types.join(', ')}</span>`;
+    }
+    
+    if (chapters.length > 0) {
+        const chapterNames = chapters.map(id => {
+            // Find chapter name by ID
+            const select = document.getElementById('chapterSelect');
+            const option = select.querySelector(`option[value="${id}"]`);
+            return option ? option.textContent : id;
+        });
+        filtersHtml += `<span class="badge bg-secondary me-1 mb-1">章节: ${chapterNames.length}个</span>`;
+    }
+    
+    if (filtersHtml === '') {
+        filtersHtml = '<p class="text-muted mb-0">请选择筛选条件</p>';
+    }
+    
+    document.getElementById('currentFilters').innerHTML = filtersHtml;
+}
+
+// Form submission validation
+document.getElementById('practiceForm').addEventListener('submit', function(e) {
+    const count = parseInt(document.getElementById('questionCount').textContent);
+    if (count === 0) {
+        e.preventDefault();
+        alert('请选择有效的筛选条件，当前没有匹配的题目。');
+        return false;
+    }
+    
+    // Show loading state
+    const submitBtn = document.getElementById('startPracticeBtn');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在准备练习...';
+    submitBtn.disabled = true;
+});
+</script>
+{% endblock %}
+                                <option value="科学" selected>科学</option>
+                            </select>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="selectAllSubjects()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearSubjectSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">按住Ctrl键可多选</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">年级</label>
+                            <select class="form-select" name="grades" multiple size="3" id="gradeSelect">
+                                <option value="初一上" selected>初一</option>
+                                <option value="初二上" selected>初二</option>
+                                <option value="初三上" selected>初三</option>
+                            </select>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="selectAllGrades()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearGradeSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">按住Ctrl键可多选</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">章节筛选</label>
+                            <select class="form-select" name="chapters" id="chapterSelect" multiple size="8">
+                                <option value="">全部章节</option>
+                            </select>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="selectAllChapters()">
+                                    <i class="fas fa-check-double me-1"></i>全选
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="clearChapterSelection()">
+                                    <i class="fas fa-times me-1"></i>清空
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">按住Ctrl键可多选章节。选择科目和年级后自动更新</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">筛选结果</label>
+                            <div class="card border-info">
+                                <div class="card-body p-2 text-center">
+                                    <div class="h4 text-primary mb-1" id="questionCount">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                    <small class="text-muted">道题目</small>
+                                    <div class="mt-1">
+                                        <button type="button" class="btn btn-outline-info btn-sm" onclick="updateQuestionCount()">
+                                            <i class="fas fa-sync-alt me-1"></i>刷新计数
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">题目类型</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="question_types" value="all" id="typeAll" checked>
+                                <label class="form-check-label" for="typeAll">所有类型</label>
+                            </div>
+                            {% if question_types %}
+                                {% for qtype in question_types %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="question_types" 
+                                           value="{{ qtype }}" id="type{{ loop.index }}">
+                                    <label class="form-check-label" for="type{{ loop.index }}">{{ qtype }}</label>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="practice_mode" class="form-label">练习模式</label>
+                            <select class="form-select" name="practice_mode" id="practice_mode">
+                                <option value="sequential">顺序练习</option>
+                                <option value="random">随机练习</option>
+                                <option value="timed">定时练习</option>
+                                <option value="exam">模拟考试</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="question_count" class="form-label">题目数量</label>
+                            <select class="form-select" name="question_count" id="question_count">
+                                <option value="5">5题（快速练习）</option>
+                                <option value="10" selected>10题（标准练习）</option>
+                                <option value="20">20题（强化练习）</option>
+                                <option value="50">50题（深度练习）</option>
+                                <option value="0">全部题目</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="time_limit" class="form-label">时间限制（分钟）</label>
+                            <select class="form-select" name="time_limit" id="time_limit">
+                                <option value="0">无限制</option>
+                                <option value="10">10分钟</option>
+                                <option value="20">20分钟</option>
+                                <option value="30" selected>30分钟</option>
+                                <option value="45">45分钟</option>
+                                <option value="60">60分钟</option>
+                                <option value="90">90分钟</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    
+                    <!-- Quick Filter Presets -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline-info btn-sm" onclick="selectRecentYears()">
+                                    <i class="fas fa-calendar-check me-1"></i>近3年题目
+                                </button>
+                                <button type="button" class="btn btn-outline-success btn-sm" onclick="selectMyGrade()">
+                                    <i class="fas fa-user-graduate me-1"></i>我的年级
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">
+                                    <i class="fas fa-undo me-1"></i>重置筛选
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-play me-2"></i>开始练习
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>练习说明
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>🎯 功能特色</h6>
+                <ul class="small">
+                    <li>多维度题目筛选</li>
+                    <li>智能练习模式</li>
+                    <li>实时进度跟踪</li>
+                    <li>OCR答案识别</li>
+                </ul>
+                
+                <h6 class="mt-3">📊 学习建议</h6>
+                <p class="small text-muted">
+                    建议每次练习15-30分钟，选择适合自己水平的题目进行练习。
+                </p>
+                
+                <div class="d-grid">
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>返回仪表板
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>您的统计
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="row">
+                    <div class="col-4">
+                        <div class="h4 text-primary" id="total-practiced">{{ user_stats.total_questions if user_stats else 0 }}</div>
+                        <div class="small text-muted">已练习</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 text-success" id="accuracy-rate">{{ "%.1f"|format(user_stats.accuracy if user_stats else 0) }}%</div>
+                        <div class="small text-muted">正确率</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 text-info" id="total-time">{{ user_stats.total_hours if user_stats else 0 }}h</div>
+                        <div class="small text-muted">学习时长</div>
+                    </div>
+                </div>
+                <hr class="my-3">
+                <div class="row small">
+                    <div class="col-6">
+                        <div class="text-success">✓ 正确: {{ user_stats.correct_answers if user_stats else 0 }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-danger">✗ 错误: {{ user_stats.incorrect_answers if user_stats else 0 }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allChapters = {}; // Store all chapters grouped by subject and grade
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize filters
+    initializeFilters();
+    loadChapters();
+    updateQuestionCount();
+    
+    // Add event listeners for filter changes
+    document.getElementById('subjectSelect').addEventListener('change', updateChapterOptions);
+    document.getElementById('gradeSelect').addEventListener('change', updateChapterOptions);
+    
+    // Auto-update question count when filters change
+    ['subjectSelect', 'gradeSelect', 'yearSelect', 'chapterSelect'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('change', updateQuestionCount);
+        }
+    });
+    
+    // Update time limit based on practice mode
+    const practiceModeSelect = document.getElementById('practice_mode');
+    const timeLimitSelect = document.getElementById('time_limit');
+    
+    practiceModeSelect.addEventListener('change', function() {
+        const mode = this.value;
+        
+        // Set recommended time limits based on mode
+        switch(mode) {
+            case 'sequential':
+                timeLimitSelect.value = '0'; // No limit for sequential
+                break;
+            case 'random':
+                timeLimitSelect.value = '30'; // 30 minutes for random
+                break;
+            case 'timed':
+                timeLimitSelect.value = '20'; // 20 minutes for timed
+                break;
+            case 'exam':
+                timeLimitSelect.value = '90'; // 90 minutes for exam mode
+                break;
+        }
+    });
+    
+    // Form validation
+    const practiceForm = document.getElementById('practiceForm');
+    practiceForm.addEventListener('submit', function(e) {
+        // Check if at least one subject is selected
+        const selectedSubjects = getSelectedValues('subjectSelect');
+        if (selectedSubjects.length === 0) {
+            e.preventDefault();
+            alert('请至少选择一个科目');
+            return false;
+        }
+        
+        // Check if at least one grade is selected
+        const selectedGrades = getSelectedValues('gradeSelect');
+        if (selectedGrades.length === 0) {
+            e.preventDefault();
+            alert('请至少选择一个年级');
+            return false;
+        }
+        
+        // Show loading state
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在准备题目...';
+        submitBtn.disabled = true;
+        
+        // Restore button after 3 seconds if form doesn't submit
+        setTimeout(() => {
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }, 3000);
+    });
+});
+
+function initializeFilters() {
+    // Set default selections
+    setSelectedValues('subjectSelect', ['数学', '科学']);
+    setSelectedValues('gradeSelect', ['初一上', '初二上', '初三上']);
+    setSelectedValues('yearSelect', ['all']);
+}
+
+function loadChapters() {
+    // Load chapters from server
+    fetch('/api/chapters')
+        .then(response => response.json())
+        .then(data => {
+            allChapters = data;
+            updateChapterOptions();
+        })
+        .catch(error => {
+            console.error('Error loading chapters:', error);
+            // Fallback: try practice endpoint
+            fetch('/practice/get_chapters', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    subjects: ['数学', '科学'],
+                    grades: ['初一上', '初二上', '初三上']
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Transform the data format
+                    const groupedData = {};
+                    data.chapters.forEach(chapter => {
+                        const key = `${chapter.subject}_${chapter.grade}`;
+                        if (!groupedData[key]) {
+                            groupedData[key] = [];
+                        }
+                        groupedData[key].push(chapter);
+                    });
+                    allChapters = groupedData;
+                    updateChapterOptions();
+                }
+            })
+            .catch(err => {
+                console.error('Error loading chapters (fallback):', err);
+            });
+        });
+}
+
+function updateChapterOptions() {
+    const selectedSubjects = getSelectedValues('subjectSelect');
+    const selectedGrades = getSelectedValues('gradeSelect');
+    const chapterSelect = document.getElementById('chapterSelect');
+    
+    // Clear current options
+    chapterSelect.innerHTML = '<option value="">全部章节</option>';
+    
+    // Add chapters based on selected subjects and grades
+    for (const subject of selectedSubjects) {
+        for (const grade of selectedGrades) {
+            const key = `${subject}_${grade}`;
+            if (allChapters[key]) {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = `${subject} - ${grade}`;
+                
+                allChapters[key].forEach(chapter => {
+                    const option = document.createElement('option');
+                    option.value = chapter.id;
+                    option.textContent = chapter.name;
+                    optgroup.appendChild(option);
+                });
+                
+                chapterSelect.appendChild(optgroup);
+            }
+        }
+    }
+    
+    // Update question count after chapter options change
+    updateQuestionCount();
+}
+
+function updateQuestionCount() {
+    const countElement = document.getElementById('questionCount');
+    countElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    // Get current filter values
+    const filters = {
+        subjects: getSelectedValues('subjectSelect'),
+        grades: getSelectedValues('gradeSelect'),
+        years: getSelectedValues('yearSelect'),
+        chapters: getSelectedValues('chapterSelect')
+    };
+    
+    // Send request to get question count
+    fetch('/practice/count_questions', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(filters)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            countElement.textContent = data.count || 0;
+            
+            // Show additional info if available
+            if (data.total_with_duplicates && data.total_with_duplicates !== data.count) {
+                countElement.title = `包含重复题目共${data.total_with_duplicates}道，去重后${data.count}道`;
+            }
+        } else {
+            countElement.textContent = '?';
+            countElement.title = '计数失败';
+        }
+    })
+    .catch(error => {
+        console.error('Error getting question count:', error);
+        countElement.textContent = '?';
+        countElement.title = '网络错误';
+    });
+}
+
+// Helper functions for multi-select handling
+function getSelectedValues(selectId) {
+    const select = document.getElementById(selectId);
+    const values = [];
+    for (const option of select.selectedOptions) {
+        values.push(option.value);
+    }
+    return values.filter(v => v !== ''); // Remove empty values
+}
+
+function setSelectedValues(selectId, values) {
+    const select = document.getElementById(selectId);
+    for (const option of select.options) {
+        option.selected = values.includes(option.value);
+    }
+}
+
+// Filter control functions
+function selectAllYears() {
+    const select = document.getElementById('yearSelect');
+    for (const option of select.options) {
+        if (option.value !== 'all') {
+            option.selected = true;
+        }
+    }
+    // Unselect "all" option
+    select.options[0].selected = false;
+    updateQuestionCount();
+}
+
+function clearYearSelection() {
+    const select = document.getElementById('yearSelect');
+    for (const option of select.options) {
+        option.selected = false;
+    }
+    updateQuestionCount();
+}
+
+function selectAllSubjects() {
+    setSelectedValues('subjectSelect', ['数学', '科学']);
+    updateChapterOptions();
+}
+
+function clearSubjectSelection() {
+    setSelectedValues('subjectSelect', []);
+    updateChapterOptions();
+}
+
+function selectAllGrades() {
+    setSelectedValues('gradeSelect', ['初一上', '初二上', '初三上']);
+    updateChapterOptions();
+}
+
+function clearGradeSelection() {
+    setSelectedValues('gradeSelect', []);
+    updateChapterOptions();
+}
+
+function selectAllChapters() {
+    const select = document.getElementById('chapterSelect');
+    for (const option of select.options) {
+        if (option.value !== '') {
+            option.selected = true;
+        }
+    }
+    updateQuestionCount();
+}
+
+function clearChapterSelection() {
+    const select = document.getElementById('chapterSelect');
+    for (const option of select.options) {
+        option.selected = false;
+    }
+    updateQuestionCount();
+}
+
+// Preset filter functions
+function selectRecentYears() {
+    setSelectedValues('yearSelect', ['2018', '2019', '2020']);
+    updateQuestionCount();
+}
+
+function selectMyGrade() {
+    // Default to 初一 - this could be enhanced to use user's actual grade
+    setSelectedValues('gradeSelect', ['初一上']);
+    updateChapterOptions();
+}
+
+function resetFilters() {
+    // Reset to default selections
+    setSelectedValues('subjectSelect', ['数学', '科学']);
+    setSelectedValues('gradeSelect', ['初一上', '初二上', '初三上']);
+    setSelectedValues('yearSelect', ['all']);
+    setSelectedValues('chapterSelect', []);
+    
+    // Reset other form elements
+    document.getElementById('practice_mode').value = 'sequential';
+    document.getElementById('question_count').value = '10';
+    document.getElementById('time_limit').value = '30';
+    
+    updateChapterOptions();
+}
+</script>
+<script src="{{ url_for('static', filename='js/practice.js') }}"></script>
+{% endblock %}

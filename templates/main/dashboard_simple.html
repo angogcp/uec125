@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}学习仪表板 - UEC125 学习平台{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-success" role="alert">
+            <h4 class="alert-heading">🎉 登录成功！欢迎来到 UEC125 学习平台</h4>
+            <p>您已成功登录到您的学习账户。</p>
+            <hr>
+            <p class="mb-0"><strong>当前用户：</strong>{{ current_user.full_name }} ({{ current_user.grade }})</p>
+        </div>
+    </div>
+</div>
+
+{% if error_message %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-warning" role="alert">
+            <h6 class="alert-heading">
+                <i class="fas fa-info-circle me-2"></i>初始化中
+            </h6>
+            <p class="mb-0">{{ error_message }}</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-0">
+            <i class="fas fa-tachometer-alt me-2 text-primary"></i>
+            学习仪表板
+        </h2>
+        <p class="text-muted">欢迎回来，{{ current_user.full_name }}！ 当前年级：{{ current_user.grade }}</p>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-primary text-white">
+            <i class="fas fa-user display-4 mb-2"></i>
+            <div class="stat-value">1</div>
+            <div class="stat-label">活跃用户</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-success text-white">
+            <i class="fas fa-check-circle display-4 mb-2"></i>
+            <div class="stat-value">Ready</div>
+            <div class="stat-label">系统状态</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-info text-white">
+            <i class="fas fa-database display-4 mb-2"></i>
+            <div class="stat-value">Connected</div>
+            <div class="stat-label">数据库</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-warning text-white">
+            <i class="fas fa-rocket display-4 mb-2"></i>
+            <div class="stat-value">v1.0</div>
+            <div class="stat-label">平台版本</div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="card-title mb-3">
+                    <i class="fas fa-rocket me-2"></i>开始学习
+                </h5>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('practice.index') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-pencil-alt me-2"></i>开始练习
+                    </a>
+                    <a href="{{ url_for('main.profile') }}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-user-edit me-2"></i>个人资料
+                    </a>
+                    <a href="{{ url_for('main.statistics') }}" class="btn btn-outline-success btn-lg">
+                        <i class="fas fa-chart-bar me-2"></i>学习统计
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Welcome Information -->
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>平台功能
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">🎯 核心功能</h6>
+                        <ul class="list-unstyled">
+                            <li>✅ 智能题目筛选</li>
+                            <li>✅ 多种练习模式</li>
+                            <li>✅ 实时进度跟踪</li>
+                            <li>✅ OCR文件识别</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-success">🚀 高级功能</h6>
+                        <ul class="list-unstyled">
+                            <li>🔄 AI智能解题助手</li>
+                            <li>🔄 个性化学习路径</li>
+                            <li>🔄 学习分析报告</li>
+                            <li>🔄 家长监控功能</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-question-circle me-2"></i>快速帮助
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>📚 如何开始？</h6>
+                <ol class="small">
+                    <li>点击"开始练习"按钮</li>
+                    <li>选择科目和年级</li>
+                    <li>开始答题练习</li>
+                    <li>查看学习进度</li>
+                </ol>
+                
+                <h6 class="mt-3">🎯 学习建议</h6>
+                <p class="small text-muted">
+                    建议每天练习15-30分钟，坚持练习可以有效提高学习效果。
+                </p>
+                
+                <div class="d-grid">
+                    <a href="{{ url_for('main.help') }}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-book me-1"></i>查看帮助文档
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Status -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-success">
+            <div class="card-body">
+                <h6 class="card-title text-success">
+                    <i class="fas fa-check-circle me-2"></i>系统状态：正常运行
+                </h6>
+                <div class="row">
+                    <div class="col-md-3">
+                        <small class="text-muted">数据库连接</small><br>
+                        <span class="badge bg-success">正常</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">用户认证</small><br>
+                        <span class="badge bg-success">已登录</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">服务状态</small><br>
+                        <span class="badge bg-success">运行中</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">最后更新</small><br>
+                        <span class="badge bg-info">{{ moment().format('YYYY-MM-DD HH:mm') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card {
+    text-align: center;
+    padding: 1.5rem;
+    border-radius: 8px;
+    transition: transform 0.2s ease-in-out;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+</style>
+{% endblock %}

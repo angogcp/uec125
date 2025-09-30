@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}练习会话回顾 - UEC125学习平台{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h2><i class="fas fa-chart-line"></i> 练习会话回顾</h2>
+            
+            <!-- Session Info -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>会话信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>会话名称:</strong> {{ session.session_name }}</p>
+                            <p><strong>开始时间:</strong> {{ session.started_at.strftime('%Y-%m-%d %H:%M:%S') if session.started_at else '未知' }}</p>
+                            <p><strong>完成时间:</strong> {{ session.completed_at.strftime('%Y-%m-%d %H:%M:%S') if session.completed_at else '未完成' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>总题数:</strong> {{ stats.total_questions }}</p>
+                            <p><strong>用时:</strong> {{ (stats.total_time // 60)|int }}分{{ stats.total_time % 60 }}秒</p>
+                            <p><strong>正确率:</strong> <span class="badge badge-success">{{ stats.accuracy }}%</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-center bg-success text-white">
+                        <div class="card-body">
+                            <h3>{{ stats.correct_answers }}</h3>
+                            <p>正确</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-danger text-white">
+                        <div class="card-body">
+                            <h3>{{ stats.wrong_answers }}</h3>
+                            <p>错误</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-info text-white">
+                        <div class="card-body">
+                            <h3>{{ stats.total_questions }}</h3>
+                            <p>总题数</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-primary text-white">
+                        <div class="card-body">
+                            <h3>{{ stats.accuracy }}%</h3>
+                            <p>正确率</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Records -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>答题详情</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>题目</th>
+                                    <th>我的答案</th>
+                                    <th>正确答案</th>
+                                    <th>结果</th>
+                                    <th>答题时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in records %}
+                                <tr class="{{ 'table-success' if record.is_correct else 'table-danger' }}">
+                                    <td>
+                                        <div class="question-preview">
+                                            {{ record.question.question_text[:100] }}...
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ 'badge-success' if record.is_correct else 'badge-danger' }}">
+                                            {{ record.answer_given }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-secondary">
+                                            {{ record.question.answer }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if record.is_correct %}
+                                            <i class="fas fa-check text-success"></i> 正确
+                                        {% else %}
+                                            <i class="fas fa-times text-danger"></i> 错误
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ record.time_spent }}秒</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-4 text-center">
+                <a href="{{ url_for('practice.history') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回历史记录
+                </a>
+                <a href="{{ url_for('practice.index') }}" class="btn btn-primary">
+                    <i class="fas fa-play"></i> 开始新练习
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.question-preview {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+</style>
+{% endblock %}

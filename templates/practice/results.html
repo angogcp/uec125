@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}练习结果 - UEC125 学习平台{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Results Summary -->
+        <div class="results-summary">
+            <div class="text-center mb-4">
+                <i class="fas fa-trophy fa-4x text-warning mb-3"></i>
+                <h2>练习完成！</h2>
+                <p class="text-muted">恭喜您完成了本次练习</p>
+            </div>
+            
+            {% if session_id %}
+            {% set study_session = StudySession.query.get(session_id) %}
+            {% if study_session %}
+            <div class="row text-center mb-4">
+                <div class="col-md-3">
+                    <div class="h2 text-primary">{{ study_session.total_questions }}</div>
+                    <div class="text-muted">总题数</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="h2 text-success">{{ study_session.correct_answers }}</div>
+                    <div class="text-muted">答对题数</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="h2 text-info">{{ study_session.accuracy }}%</div>
+                    <div class="text-muted">正确率</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="h2 text-warning">{{ (study_session.total_time // 60) if study_session.total_time else 0 }}</div>
+                    <div class="text-muted">用时(分钟)</div>
+                </div>
+            </div>
+            
+            <!-- Performance Feedback -->
+            <div class="alert 
+                {% if study_session.accuracy >= 90 %}alert-success
+                {% elif study_session.accuracy >= 70 %}alert-info
+                {% elif study_session.accuracy >= 50 %}alert-warning
+                {% else %}alert-danger{% endif %}">
+                <h5 class="alert-heading">
+                    {% if study_session.accuracy >= 90 %}
+                    🎉 优秀！
+                    {% elif study_session.accuracy >= 70 %}
+                    👍 良好！
+                    {% elif study_session.accuracy >= 50 %}
+                    💪 还需努力！
+                    {% else %}
+                    📚 继续加油！
+                    {% endif %}
+                </h5>
+                <p class="mb-0">
+                    {% if study_session.accuracy >= 90 %}
+                    您的表现非常出色，对知识点掌握得很好！
+                    {% elif study_session.accuracy >= 70 %}
+                    您的基础不错，继续保持这种学习状态。
+                    {% elif study_session.accuracy >= 50 %}
+                    建议您复习相关知识点，多做练习巩固基础。
+                    {% else %}
+                    建议您先复习基础知识，然后再进行练习。
+                    {% endif %}
+                </p>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="row">
+            <div class="col-12 text-center">
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('practice.index') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-redo me-2"></i>再次练习
+                    </a>
+                    
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-tachometer-alt me-2"></i>返回仪表板
+                    </a>
+                    
+                    <a href="{{ url_for('main.statistics') }}" class="btn btn-outline-success btn-lg">
+                        <i class="fas fa-chart-bar me-2"></i>查看统计
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Study Recommendations -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>学习建议
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>📚 继续学习</h6>
+                        <ul class="small">
+                            <li>定期复习错题，加深理解</li>
+                            <li>尝试不同难度的题目</li>
+                            <li>关注薄弱知识点</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>🎯 学习计划</h6>
+                        <ul class="small">
+                            <li>每天坚持练习15-30分钟</li>
+                            <li>循序渐进，由易到难</li>
+                            <li>及时总结学习心得</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.results-summary {
+    background: white;
+    border-radius: 15px;
+    padding: 3rem 2rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.results-score {
+    font-size: 4rem;
+    font-weight: bold;
+    margin: 1rem 0;
+}
+
+.results-score.excellent {
+    color: var(--success-color);
+}
+
+.results-score.good {
+    color: var(--primary-color);
+}
+
+.results-score.needs-improvement {
+    color: var(--warning-color);
+}
+
+.results-score.poor {
+    color: var(--danger-color);
+}
+
+@media (max-width: 768px) {
+    .results-summary {
+        padding: 2rem 1rem;
+    }
+    
+    .results-score {
+        font-size: 3rem;
+    }
+}
+</style>
+{% endblock %}

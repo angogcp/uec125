@@ -1,0 +1,60 @@
+{% extends "debug/base.html" %}
+
+{% block title %}欢迎使用 UEC125 学习平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto text-center">
+        <div class="jumbotron bg-light p-5 rounded">
+            <h1 class="display-4">
+                <i class="fas fa-graduation-cap text-primary"></i>
+                UEC125 学习平台
+            </h1>
+            <p class="lead">专为统考生设计的智能学习助手</p>
+            <hr class="my-4">
+            <p>提供个性化练习、智能解题、学习追踪等功能，助您轻松备考UEC统考。</p>
+            
+            <div class="row mt-5">
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <h3><i class="fas fa-brain text-primary"></i></h3>
+                            <h5>智能练习</h5>
+                            <p>根据学习进度个性化推荐题目</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <h3><i class="fas fa-chart-line text-success"></i></h3>
+                            <h5>学习追踪</h5>
+                            <p>实时掌握学习进度和弱点</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <h3><i class="fas fa-lightbulb text-warning"></i></h3>
+                            <h5>AI解题助手</h5>
+                            <p>智能分析答题思路</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-5">
+                <a class="btn btn-primary btn-lg me-3" href="{{ url_for('login') }}">
+                    <i class="fas fa-sign-in-alt me-2"></i>立即登录
+                </a>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        演示账户: username: <code>demo</code>, password: <code>Demo123456</code>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

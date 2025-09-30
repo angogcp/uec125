@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}UEC125 学习平台 - 智能UEC考试准备{% endblock %}
+
+{% block body_class %}homepage{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section bg-primary text-white py-5 mb-5 rounded">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="fas fa-rocket me-3"></i>
+                    智能UEC学习平台
+                </h1>
+                <p class="lead mb-4">
+                    专为UEC考生打造的个性化学习平台，通过AI辅助和智能分析，帮助您高效备考，提升成绩。
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-user-plus me-2"></i>立即注册
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-sign-in-alt me-2"></i>用户登录
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="feature-preview">
+                    <i class="fas fa-brain display-1 mb-3 opacity-75"></i>
+                    <h4>AI智能学习助手</h4>
+                    <p>个性化学习路径，智能错题分析</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Platform Statistics -->
+<div class="row mb-5">
+    <div class="col-md-3 text-center mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-question-circle text-primary display-4 mb-3"></i>
+                <h3 class="text-primary">{{ stats.total_questions }}</h3>
+                <p class="text-muted">练习题目</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 text-center mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-users text-success display-4 mb-3"></i>
+                <h3 class="text-success">{{ stats.total_users }}</h3>
+                <p class="text-muted">注册用户</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 text-center mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-book text-info display-4 mb-3"></i>
+                <h3 class="text-info">{{ stats.subjects|length }}</h3>
+                <p class="text-muted">学习科目</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 text-center mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-graduation-cap text-warning display-4 mb-3"></i>
+                <h3 class="text-warning">{{ stats.grades|length }}</h3>
+                <p class="text-muted">年级覆盖</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Features -->
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="text-center mb-5">
+            <i class="fas fa-star me-2 text-warning"></i>
+            平台特色功能
+        </h2>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-filter text-primary display-4 mb-3"></i>
+                <h5 class="card-title">智能题目筛选</h5>
+                <p class="card-text">
+                    按年份、科目、章节、题型多维度筛选，精准定位学习内容，提高练习效率。
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-robot text-success display-4 mb-3"></i>
+                <h5 class="card-title">AI智能解题助手</h5>
+                <p class="card-text">
+                    提供逐步解题指导，智能分析答题过程，个性化学习建议，让学习更高效。
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line text-info display-4 mb-3"></i>
+                <h5 class="card-title">学习进度跟踪</h5>
+                <p class="card-text">
+                    实时记录学习进度，详细分析薄弱环节，可视化展示学习成果和改进方向。
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-upload text-warning display-4 mb-3"></i>
+                <h5 class="card-title">智能文件识别</h5>
+                <p class="card-text">
+                    支持上传图片、PDF答案，OCR自动识别文字内容，方便作答题答案提交。
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-users-cog text-purple display-4 mb-3"></i>
+                <h5 class="card-title">家长监控功能</h5>
+                <p class="card-text">
+                    家长可查看孩子学习进度，支持隐私设置，平衡学习监督与个人隐私。
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-mobile-alt text-danger display-4 mb-3"></i>
+                <h5 class="card-title">响应式设计</h5>
+                <p class="card-text">
+                    完美适配手机、平板、电脑，随时随地学习，支持离线练习和云端同步。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Supported Subjects and Grades -->
+<div class="row mb-5">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-book-open me-2"></i>支持科目
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for subject in stats.subjects %}
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-primary-subtle text-primary p-2 w-100">
+                                <i class="fas fa-check me-2"></i>{{ subject }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-layer-group me-2"></i>年级覆盖
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for grade in stats.grades %}
+                        <div class="col-6 mb-2">
+                            <span class="badge bg-success-subtle text-success p-2 w-100">
+                                <i class="fas fa-graduation-cap me-2"></i>{{ grade }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="text-center py-5 bg-light rounded">
+    <h2 class="mb-4">开始您的UEC学习之旅</h2>
+    <p class="lead mb-4 text-muted">
+        加入我们的学习平台，体验个性化、智能化的学习方式
+    </p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-rocket me-2"></i>免费注册开始学习
+        </a>
+        <a href="{{ url_for('main.about') }}" class="btn btn-outline-primary btn-lg">
+            <i class="fas fa-info-circle me-2"></i>了解更多
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.feature-preview {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+}
+
+.card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.text-purple {
+    color: #6f42c1 !important;
+}
+
+.bg-primary-subtle {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+}
+
+.bg-success-subtle {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+}
+</style>
+{% endblock %}

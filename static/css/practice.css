@@ -1,0 +1,147 @@
+/* Practice Page Specific Styles */
+
+.practice-header {
+    background: white;
+    padding: 1.5rem 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.practice-timer {
+    font-family: 'Courier New', monospace;
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--bs-primary);
+}
+
+.question-container {
+    background: white;
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+}
+
+.question-text h4 {
+    line-height: 1.6;
+    color: #333;
+}
+
+.option-item {
+    padding: 1rem;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.option-item:hover {
+    border-color: var(--bs-primary);
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+.option-item input[type="radio"]:checked + label {
+    color: var(--bs-primary);
+    font-weight: 500;
+}
+
+.practice-controls {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+/* File Upload Styles */
+.upload-area {
+    transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+    border-color: var(--bs-primary) !important;
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+.upload-area.border-primary {
+    border-color: var(--bs-primary) !important;
+    background-color: rgba(13, 110, 253, 0.1) !important;
+}
+
+.upload-preview img {
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+#ocrResults {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* OCR Status Badge */
+#ocrStatus {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* Upload Progress */
+.upload-progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+}
+
+/* Question Counter Styles */
+#questionCount {
+    transition: all 0.3s ease;
+}
+
+#questionCount:hover {
+    transform: scale(1.05);
+}
+
+@media (max-width: 768px) {
+    .practice-header {
+        padding: 1rem;
+    }
+    
+    .question-container {
+        padding: 1.5rem;
+    }
+    
+    .practice-controls {
+        justify-content: stretch;
+    }
+    
+    .practice-controls .btn {
+        flex: 1;
+        min-width: auto;
+    }
+    
+    .upload-area {
+        min-height: 100px !important;
+    }
+    
+    .upload-preview img {
+        max-height: 150px !important;
+    }
+}
+
+.text-warning {
+    color: #ffc107 !important;
+}
+
+.text-danger {
+    color: #dc3545 !important;
+}

@@ -1,0 +1,42 @@
+# Core Flask dependencies
+Flask==2.3.3
+Flask-SQLAlchemy==3.0.5
+Flask-Login==0.6.3
+Flask-WTF==1.1.1
+WTForms==3.0.1
+Werkzeug==2.3.7
+
+# Database
+SQLAlchemy==2.0.21
+
+# Authentication & Security
+Flask-Bcrypt==1.0.1
+PyJWT==2.8.0
+google-auth==2.23.3
+google-auth-oauthlib==1.1.0
+google-auth-httplib2==0.1.1
+
+# File processing & OCR
+Pillow==10.0.1
+pytesseract==0.3.10
+PyPDF2==3.0.1
+python-magic==0.4.27
+
+# Email
+Flask-Mail==0.9.1
+
+# Environment & Configuration
+python-dotenv==1.0.0
+
+# Date/Time utilities
+python-dateutil==2.8.2
+
+# HTTP requests (for API calls)
+requests==2.31.0
+
+# Development tools
+Flask-DebugToolbar==0.13.1
+# OCR Processing
+Pillow>=10.0.0
+pytesseract>=0.3.10
+PyMuPDF>=1.23.0

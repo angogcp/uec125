@@ -1,0 +1,1287 @@
+{% extends "base.html" %}
+
+{% block title %}练习题目 - UEC125 学习平台{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- Practice Header -->
+<div class="practice-header">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <div class="practice-progress">
+                <h5 class="mb-1">
+                    题目 {{ current_index + 1 }} / {{ total_questions }}
+                </h5>
+                <div class="progress mb-2" style="height: 8px;">
+                    <div class="progress-bar bg-primary" 
+                         style="width: {{ ((current_index + 1) / total_questions * 100) | round(1) }}%"></div>
+                </div>
+                <small class="text-muted">
+                    {{ question.section.chapter.subject }} - {{ question.section.chapter.name }} - {{ question.section.name }}
+                </small>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="practice-timer" id="timer">
+                <i class="fas fa-clock me-2"></i>
+                <span id="time-display">{{ time_remaining }}</span>
+            </div>
+            <small class="text-muted d-block">剩余时间</small>
+        </div>
+    </div>
+</div>
+
+<!-- Question Container -->
+<div class="question-container">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Question Text -->
+            <div class="question-text">
+                <h4 class="mb-3">{{ question.question_text }}</h4>
+                
+                {% if question.question_type == '选择题' %}
+                <form id="answerForm" method="POST" action="{{ url_for('practice.submit_answer') }}">
+                    <input type="hidden" name="question_id" value="{{ question.id }}">
+                    <input type="hidden" name="session_id" value="{{ session_id }}">
+                    
+                    <div class="question-options">
+                        {% for option in question.get_options() %}
+                        <div class="form-check option-item">
+                            <input class="form-check-input" type="radio" name="answer" 
+                                   id="option{{ loop.index }}" value="{{ option }}" required>
+                            <label class="form-check-label w-100" for="option{{ loop.index }}">
+                                <strong>{{ ['A', 'B', 'C', 'D'][loop.index0] }}.</strong> {{ option }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </form>
+                
+                {% elif question.question_type == '填空题' %}
+                <form id="answerForm" method="POST" action="{{ url_for('practice.submit_answer') }}">
+                    <input type="hidden" name="question_id" value="{{ question.id }}">
+                    <input type="hidden" name="session_id" value="{{ session_id }}">
+                    
+                    <div class="mb-3">
+                        <label for="answer" class="form-label">请填入答案：</label>
+                        <input type="text" class="form-control form-control-lg" name="answer" 
+                               id="answer" placeholder="请输入你的答案..." required>
+                    </div>
+                </form>
+                
+                {% elif question.question_type == '简答题' or question.question_type == '计算题' %}
+                <form id="answerForm" method="POST" action="{{ url_for('practice.submit_answer') }}">
+                    <input type="hidden" name="question_id" value="{{ question.id }}">
+                    <input type="hidden" name="session_id" value="{{ session_id }}">
+                    
+                    <div class="mb-3">
+                        <label for="answer" class="form-label">请写出详细解答过程：</label>
+                        <textarea class="form-control" name="answer" id="answer" rows="6" 
+                                  placeholder="请详细写出你的解答过程..." required></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="fas fa-upload me-2"></i>或者上传手写答案
+                                </h6>
+                                <input type="file" class="form-control" id="fileUpload" 
+                                       accept=".jpg,.jpeg,.png,.pdf" onchange="handleFileUpload(this)">
+                                <small class="text-muted">支持 JPG, PNG, PDF 格式，最大 10MB</small>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                
+                {% else %}
+                <!-- 作答题 with Enhanced OCR -->
+                <form id="answerForm" method="POST" action="{{ url_for('practice.submit_answer') }}">
+                    <input type="hidden" name="question_id" value="{{ question.id }}">
+                    <input type="hidden" name="session_id" value="{{ session_id }}">
+                    
+                    <div class="mb-3">
+                        <label for="answerText" class="form-label fw-bold">
+                            <i class="fas fa-pen me-2"></i>答案文本区域
+                        </label>
+                        <textarea class="form-control" name="answer" id="answerText" rows="8" 
+                                  placeholder="请在此输入答案，或使用下方拍照/上传功能自动识别..."
+                                  style="font-family: 'Courier New', monospace; line-height: 1.6;"></textarea>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            支持手动输入或通过OCR自动识别手写内容
+                        </small>
+                    </div>
+                    
+                    <!-- Enhanced File Upload Section with OCR -->
+                    <div class="card border-primary mb-3" id="uploadCard">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0">
+                                <i class="fas fa-camera me-2"></i>手写答案识别系统
+                                <span class="badge bg-success ms-2" id="ocrStatus" style="display: none;">
+                                    <i class="fas fa-check me-1"></i>已识别
+                                </span>
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <!-- Upload Methods -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="d-grid">
+                                        <button type="button" class="btn btn-outline-primary btn-lg" onclick="captureFromCamera()">
+                                            <i class="fas fa-camera fa-2x mb-2"></i><br>
+                                            拍照上传
+                                        </button>
+                                    </div>
+                                    <small class="text-muted d-block text-center mt-1">使用摄像头拍摄答案</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="d-grid">
+                                        <label for="answerFile" class="btn btn-outline-secondary btn-lg" style="cursor: pointer;">
+                                            <i class="fas fa-upload fa-2x mb-2"></i><br>
+                                            选择文件
+                                        </label>
+                                        <input type="file" class="d-none" id="answerFile" 
+                                               accept=".jpg,.jpeg,.png,.pdf,.heic" 
+                                               onchange="handleFileUpload(this)">
+                                    </div>
+                                    <small class="text-muted d-block text-center mt-1">从设备选择图片</small>
+                                </div>
+                            </div>
+                            
+                            <!-- Drag and Drop Area -->
+                            <div class="upload-area border border-dashed border-secondary rounded p-4 text-center" 
+                                 id="uploadArea" style="min-height: 120px; background-color: #f8f9fa;">
+                                <div id="uploadContent">
+                                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
+                                    <p class="text-muted mb-1">拖拽图片到此处，或点击上方按钮</p>
+                                    <p class="small text-muted">支持 JPG, PNG, PDF, HEIC 格式，最大 10MB</p>
+                                </div>
+                                
+                                <!-- Upload Progress -->
+                                <div id="uploadProgress" style="display: none;">
+                                    <div class="spinner-border text-primary mb-2" role="status">
+                                        <span class="visually-hidden">上传中...</span>
+                                    </div>
+                                    <p class="text-primary mb-1">正在上传并识别...</p>
+                                    <div class="progress">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                             style="width: 45%"></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Upload Preview -->
+                                <div id="uploadPreview" style="display: none;">
+                                    <div class="row align-items-center">
+                                        <div class="col-4">
+                                            <img id="previewImage" src="" alt="Preview" class="img-fluid rounded" style="max-height: 100px;">
+                                        </div>
+                                        <div class="col-8">
+                                            <div class="text-start">
+                                                <p class="mb-1 fw-bold" id="fileName"></p>
+                                                <p class="mb-1 small text-success">
+                                                    <i class="fas fa-check-circle me-1"></i>上传成功
+                                                </p>
+                                                <button type="button" class="btn btn-primary btn-sm" id="ocrButton" onclick="performOCR()">
+                                                    <i class="fas fa-eye me-1"></i>开始OCR识别
+                                                </button>
+                                                <button type="button" class="btn btn-outline-danger btn-sm ms-1" onclick="clearUpload()">
+                                                    <i class="fas fa-trash me-1"></i>重新上传
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- OCR Results -->
+                            <div id="ocrResults" style="display: none;">
+                                <hr>
+                                <h6 class="fw-bold text-success">
+                                    <i class="fas fa-robot me-2"></i>OCR识别结果
+                                </h6>
+                                <div class="alert alert-info">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <p class="mb-2"><strong>识别的文本:</strong></p>
+                                            <div id="ocrText" class="border rounded p-2 bg-white" style="min-height: 60px; font-family: monospace;"></div>
+                                        </div>
+                                        <div class="ms-2">
+                                            <button type="button" class="btn btn-success btn-sm" onclick="acceptOcrResult()">
+                                                <i class="fas fa-check me-1"></i>采用
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="rejectOcrResult()">
+                                                <i class="fas fa-times me-1"></i>重试
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Camera Capture Modal -->
+                    <div class="modal fade" id="cameraModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">
+                                        <i class="fas fa-camera me-2"></i>拍摄答案
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-center">
+                                    <video id="cameraVideo" class="border rounded mb-3" style="max-width: 100%; height: 300px;" autoplay muted></video>
+                                    <canvas id="cameraCanvas" style="display: none;"></canvas>
+                                    <div class="d-grid gap-2">
+                                        <button type="button" class="btn btn-primary btn-lg" onclick="capturePhoto()">
+                                            <i class="fas fa-camera me-2"></i>拍摄
+                                        </button>
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Upload Area -->
+                            <div class="upload-area border border-2 border-dashed p-4 text-center" 
+                                 id="uploadArea"
+                                 style="min-height: 120px; cursor: pointer; transition: all 0.3s;"
+                                 onclick="document.getElementById('answerFile').click()">
+                                <div class="upload-content" id="uploadContent">
+                                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                                    <p class="mb-2">点击此处或拖拽文件上传手写答案</p>
+                                    <small class="text-muted">支持 JPG, PNG, PDF 格式，最大 10MB</small>
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-upload me-1"></i>选择文件
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="upload-preview" id="uploadPreview" style="display: none;">
+                                    <img id="previewImage" src="" alt="Preview" class="img-fluid rounded" style="max-height: 200px;">
+                                    <div class="mt-3">
+                                        <button type="button" class="btn btn-primary btn-sm" id="ocrButton" onclick="performOCR()">
+                                            <i class="fas fa-magic me-1"></i>启动 OCR 识别
+                                        </button>
+                                        <button type="button" class="btn btn-outline-info btn-sm" onclick="retakePhoto()">
+                                            <i class="fas fa-redo me-1"></i>重新上传
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearUpload()">
+                                            <i class="fas fa-times me-1"></i>清除
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="upload-progress" id="uploadProgress" style="display: none;">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">上传中...</span>
+                                    </div>
+                                    <p class="mt-2 mb-0">正在上传和识别...</p>
+                                </div>
+                            </div>
+                            <input type="file" id="answerFile" class="d-none" 
+                                   accept=".jpg,.jpeg,.png,.pdf" onchange="handleFileUpload(this)">
+                            
+                            <!-- OCR Results -->
+                            <div class="mt-3" id="ocrResults" style="display: none;">
+                                <h6 class="text-success">
+                                    <i class="fas fa-check-circle me-1"></i>OCR 识别结果
+                                </h6>
+                                <div class="card border-success">
+                                    <div class="card-body p-2">
+                                        <pre id="ocrText" class="mb-2 small" style="white-space: pre-wrap; max-height: 150px; overflow-y: auto;"></pre>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-success btn-sm" onclick="copyOCRToAnswer()">
+                                                <i class="fas fa-copy me-1"></i>复制到答案框
+                                            </button>
+                                            <button type="button" class="btn btn-outline-info btn-sm" onclick="appendOCRToAnswer()">
+                                                <i class="fas fa-plus me-1"></i>追加到答案框
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    <strong>使用提示：</strong>上传手写答案后，系统会自动进行 OCR 识别，
+                                    您可以选择复制或追加识别结果到答案框，然后检查和修改内容。
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+            
+            <!-- Answer Controls -->
+            <div class="practice-controls">
+                <button type="button" class="btn btn-outline-secondary" onclick="skipQuestion()">
+                    <i class="fas fa-forward me-2"></i>跳过
+                </button>
+                
+                <button type="button" class="btn btn-primary" onclick="submitAnswer({{ question.id }})">
+                    <i class="fas fa-check me-2"></i>提交答案
+                </button>
+                
+                {% if current_index < total_questions - 1 %}
+                <button type="button" class="btn btn-outline-info" onclick="nextQuestionDirect()">
+                    <i class="fas fa-arrow-right me-2"></i>下一题
+                </button>
+                {% endif %}
+                
+                {% if current_index > 0 %}
+                <button type="button" class="btn btn-outline-info" onclick="previousQuestion()">
+                    <i class="fas fa-arrow-left me-2"></i>上一题
+                </button>
+                {% endif %}
+                
+                <button type="button" class="btn btn-outline-danger" onclick="endSession()">
+                    <i class="fas fa-stop me-2"></i>结束练习
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Question Info Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>题目信息
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>科目：</strong>{{ question.section.chapter.subject }}</p>
+                    <p><strong>年级：</strong>{{ question.section.chapter.grade }}</p>
+                    <p><strong>章节：</strong>{{ question.section.chapter.name }}</p>
+                    <p><strong>小节：</strong>{{ question.section.name }}</p>
+                    <p><strong>题型：</strong>{{ question.question_type }}</p>
+                    <p><strong>难度：</strong>
+                        <span class="badge 
+                            {% if question.difficulty == '容易' %}bg-success
+                            {% elif question.difficulty == '中等' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ question.difficulty }}
+                        </span>
+                    </p>
+                    {% if question.year %}
+                    <p><strong>年份：</strong>{{ question.year }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Progress Overview -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>答题进度
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="h5 text-success mb-1">{{ answered_count }}</div>
+                            <small class="text-muted">已答题</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 text-warning mb-1">{{ skipped_count }}</div>
+                            <small class="text-muted">已跳过</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h5 text-info mb-1">{{ remaining_count }}</div>
+                            <small class="text-muted">剩余</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" 
+                                 style="width: {{ (answered_count / total_questions * 100) | round(1) }}%"></div>
+                            <div class="progress-bar bg-warning" 
+                                 style="width: {{ (skipped_count / total_questions * 100) | round(1) }}%"></div>
+                        </div>
+                        <small class="text-muted mt-1 d-block">
+                            完成率：{{ ((answered_count / total_questions) * 100) | round(1) }}%
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AI Helper (if available) -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-robot me-2"></i>AI 助手
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">遇到困难？点击获取提示</p>
+                    <button type="button" class="btn btn-outline-info btn-sm w-100" onclick="getAIHint()">
+                        <i class="fas fa-lightbulb me-1"></i>获取提示
+                    </button>
+                    <div id="ai-hint" class="mt-2 small" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Modal -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">答题结果</h5>
+            </div>
+            <div class="modal-body" id="resultContent">
+                <!-- Filled by JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="nextQuestion()">
+                    <i class="fas fa-arrow-right me-2"></i>下一题
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="viewExplanation()">
+                    <i class="fas fa-info-circle me-2"></i>查看解析
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables for practice page
+window.timeRemaining = {{ time_remaining_seconds }};
+window.timerInterval = null;
+window.sessionId = {{ session_id }};
+window.currentQuestionId = {{ question.id }};
+
+// Start timer
+function startTimer() {
+    timerInterval = setInterval(function() {
+        timeRemaining--;
+        updateTimerDisplay();
+        
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            alert('时间到！练习自动结束。');
+            endSession();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    document.getElementById('time-display').textContent = 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    
+    // Change color when time is running out
+    const timerElement = document.getElementById('timer');
+    if (timeRemaining <= 300) { // 5 minutes
+        timerElement.classList.add('text-warning');
+    }
+    if (timeRemaining <= 60) { // 1 minute
+        timerElement.classList.remove('text-warning');
+        timerElement.classList.add('text-danger');
+    }
+}
+
+
+
+// Enhanced file upload with drag and drop support
+function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+        alert('文件大小不能超过 10MB');
+        input.value = '';
+        return;
+    }
+    
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+        alert('只支持 JPG, PNG, PDF 格式的文件');
+        input.value = '';
+        return;
+    }
+    
+    // Show upload progress
+    showUploadProgress();
+    
+    // Process the file
+    setTimeout(() => {
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewImage = document.getElementById('previewImage');
+                const uploadContent = document.getElementById('uploadContent');
+                const uploadPreview = document.getElementById('uploadPreview');
+                const uploadProgress = document.getElementById('uploadProgress');
+                
+                previewImage.src = e.target.result;
+                uploadContent.style.display = 'none';
+                uploadProgress.style.display = 'none';
+                uploadPreview.style.display = 'block';
+                
+                // Auto-trigger OCR for better user experience
+                setTimeout(() => {
+                    performOCR();
+                }, 500);
+            };
+            reader.readAsDataURL(file);
+        } else {
+            // For PDFs, show file info
+            const uploadContent = document.getElementById('uploadContent');
+            const uploadPreview = document.getElementById('uploadPreview');
+            const uploadProgress = document.getElementById('uploadProgress');
+            
+            uploadContent.style.display = 'none';
+            uploadProgress.style.display = 'none';
+            uploadPreview.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-file-pdf fa-3x text-danger mb-2"></i>
+                    <p class="mb-2 text-truncate">${file.name}</p>
+                    <small class="text-muted d-block mb-2">${(file.size / 1024 / 1024).toFixed(1)} MB</small>
+                    <div>
+                        <button type="button" class="btn btn-primary btn-sm" id="ocrButton" onclick="performOCR()">
+                            <i class="fas fa-magic me-1"></i>启动 OCR 识别
+                        </button>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="retakePhoto()">
+                            <i class="fas fa-redo me-1"></i>重新上传
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearUpload()">
+                            <i class="fas fa-times me-1"></i>清除
+                        </button>
+                    </div>
+                </div>
+            `;
+            uploadPreview.style.display = 'block';
+            
+            // Auto-trigger OCR for PDFs too
+            setTimeout(() => {
+                performOCR();
+            }, 500);
+        }
+    }, 1000); // Simulate upload time
+}
+
+// Show upload progress animation
+function showUploadProgress() {
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const uploadProgress = document.getElementById('uploadProgress');
+    
+    uploadContent.style.display = 'none';
+    uploadPreview.style.display = 'none';
+    uploadProgress.style.display = 'block';
+}
+
+// Clear uploaded file and reset state
+function clearUpload() {
+    const fileInput = document.getElementById('answerFile');
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const ocrResults = document.getElementById('ocrResults');
+    const ocrStatus = document.getElementById('ocrStatus');
+    
+    fileInput.value = '';
+    uploadContent.style.display = 'block';
+    uploadPreview.style.display = 'none';
+    uploadProgress.style.display = 'none';
+    ocrResults.style.display = 'none';
+    ocrStatus.style.display = 'none';
+}
+
+// Retake photo (same as clear upload)
+function retakePhoto() {
+    clearUpload();
+}
+
+// Enhanced OCR function with better UX
+function performOCR() {
+    const fileInput = document.getElementById('answerFile');
+    const ocrButton = document.getElementById('ocrButton');
+    const ocrResults = document.getElementById('ocrResults');
+    const ocrText = document.getElementById('ocrText');
+    const ocrStatus = document.getElementById('ocrStatus');
+    
+    if (!fileInput.files[0]) {
+        alert('请先上传图片文件');
+        return;
+    }
+    
+    // Show loading state
+    const originalText = ocrButton.innerHTML;
+    ocrButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>识别中...';
+    ocrButton.disabled = true;
+    
+    // Hide previous results
+    ocrResults.style.display = 'none';
+    ocrStatus.style.display = 'none';
+    
+    // Create FormData for file upload
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    
+    // Send file to OCR endpoint
+    fetch('/practice/upload_answer', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show OCR results
+            ocrText.textContent = data.ocr_content || '无法识别文字内容';
+            ocrResults.style.display = 'block';
+            ocrStatus.style.display = 'inline-block';
+            
+            // Show success message
+            showToast('OCR 识别完成！', 'success');
+        } else {
+            alert('OCR 识别失败：' + (data.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('OCR Error:', error);
+        alert('OCR 识别失败，请检查网络连接或文件格式');
+    })
+    .finally(() => {
+        // Restore button state
+        ocrButton.innerHTML = originalText;
+        ocrButton.disabled = false;
+    });
+}
+
+// Copy OCR results to answer textarea
+function copyOCRToAnswer() {
+    const ocrText = document.getElementById('ocrText').textContent;
+    const answerTextarea = document.getElementById('answer');
+    
+    answerTextarea.value = ocrText;
+    answerTextarea.focus();
+    showToast('已复制到答案框', 'info');
+}
+
+// Append OCR results to existing answer text
+function appendOCRToAnswer() {
+    const ocrText = document.getElementById('ocrText').textContent;
+    const answerTextarea = document.getElementById('answer');
+    
+    if (answerTextarea.value.trim()) {
+        answerTextarea.value += '\n\n' + ocrText;
+    } else {
+        answerTextarea.value = ocrText;
+    }
+    answerTextarea.focus();
+    showToast('已追加到答案框', 'info');
+}
+
+// Enhanced drag and drop support
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    
+    // Prevent default drag behaviors
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, preventDefaults, false);
+        document.body.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    // Highlight drop area when item is dragged over it
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, highlight, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, unhighlight, false);
+    });
+    
+    // Handle dropped files
+    uploadArea.addEventListener('drop', handleDrop, false);
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    function highlight(e) {
+        uploadArea.classList.add('border-primary');
+        uploadArea.style.backgroundColor = '#f8f9fa';
+    }
+    
+    function unhighlight(e) {
+        uploadArea.classList.remove('border-primary');
+        uploadArea.style.backgroundColor = '';
+    }
+    
+    function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        
+        if (files.length > 0) {
+            const fileInput = document.getElementById('answerFile');
+            fileInput.files = files;
+            handleFileUpload(fileInput);
+        }
+    }
+});
+
+// Simple toast notification function
+function showToast(message, type = 'info') {
+    // Create toast element
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = `
+        top: 20px; 
+        right: 20px; 
+        z-index: 1050; 
+        min-width: 300px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    `;
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.remove();
+        }
+    }, 3000);
+}
+
+// Show result modal
+function showResult(data) {
+    const resultContent = document.getElementById('resultContent');
+    const isCorrect = data.is_correct;
+    
+    resultContent.innerHTML = `
+        <div class="text-center mb-3">
+            <i class="fas ${isCorrect ? 'fa-check-circle text-success' : 'fa-times-circle text-danger'} fa-3x"></i>
+            <h4 class="mt-2 ${isCorrect ? 'text-success' : 'text-danger'}">
+                ${isCorrect ? '回答正确！' : '回答错误'}
+            </h4>
+        </div>
+        <div class="row">
+            <div class="col-6">
+                <strong>你的答案：</strong><br>
+                <span class="${isCorrect ? 'text-success' : 'text-danger'}">${data.user_answer}</span>
+            </div>
+            <div class="col-6">
+                <strong>正确答案：</strong><br>
+                <span class="text-success">${data.correct_answer}</span>
+            </div>
+        </div>
+        ${data.explanation ? `<div class="mt-3"><strong>解析：</strong><br>${data.explanation}</div>` : ''}
+        <div class="mt-3">
+            <div class="progress">
+                <div class="progress-bar" id="autoNextProgress" style="width: 0%"></div>
+            </div>
+            <small class="text-muted text-center d-block mt-1" id="autoNextText">5秒后自动跳转到下一题...</small>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('resultModal'));
+    modal.show();
+    
+    // Auto advance after 5 seconds
+    let countdown = 5;
+    const progressBar = document.getElementById('autoNextProgress');
+    const countdownText = document.getElementById('autoNextText');
+    
+    const countdownInterval = setInterval(() => {
+        countdown--;
+        const progress = ((5 - countdown) / 5) * 100;
+        progressBar.style.width = progress + '%';
+        countdownText.textContent = countdown > 0 ? `${countdown}秒后自动跳转到下一题...` : '正在跳转...';
+        
+        if (countdown <= 0) {
+            clearInterval(countdownInterval);
+            modal.hide();
+            // Check if this is the last question
+            const currentIndex = {{ current_index }};
+            const totalQuestions = {{ total_questions }};
+            if (currentIndex >= totalQuestions - 1) {
+                endSession();
+            } else {
+                nextQuestion();
+            }
+        }
+    }, 1000);
+}
+
+// File upload and OCR functionality for 作答题
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('answerFile');
+    const uploadArea = document.querySelector('.upload-area');
+    
+    if (fileInput && uploadArea) {
+        // Click to upload
+        uploadArea.addEventListener('click', function(e) {
+            // Don't trigger file dialog when clicking buttons
+            if (!e.target.closest('button')) {
+                fileInput.click();
+            }
+        });
+        
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('border-primary', 'bg-light');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('border-primary', 'bg-light');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('border-primary', 'bg-light');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                // Set the file to the input and trigger change event
+                fileInput.files = files;
+                handleFileUpload(fileInput);
+            }
+        });
+    }
+});
+
+// Enhanced Camera and OCR Functions
+
+// Capture from camera
+function captureFromCamera() {
+    const modal = new bootstrap.Modal(document.getElementById('cameraModal'));
+    modal.show();
+    
+    // Start camera
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function(stream) {
+            const video = document.getElementById('cameraVideo');
+            video.srcObject = stream;
+            video.play();
+        })
+        .catch(function(err) {
+            console.error('Camera error:', err);
+            alert('无法访问摄像头，请检查权限设置或使用文件上传功能。');
+        });
+}
+
+// Capture photo from camera
+function capturePhoto() {
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.getElementById('cameraCanvas');
+    const context = canvas.getContext('2d');
+    
+    // Set canvas dimensions
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw video frame to canvas
+    context.drawImage(video, 0, 0);
+    
+    // Convert canvas to blob
+    canvas.toBlob(function(blob) {
+        // Create file from blob
+        const file = new File([blob], 'camera_capture.jpg', { type: 'image/jpeg' });
+        
+        // Set to file input
+        const fileInput = document.getElementById('answerFile');
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        
+        // Process the captured image
+        handleFileUpload(fileInput);
+        
+        // Close modal and stop camera
+        const modal = bootstrap.Modal.getInstance(document.getElementById('cameraModal'));
+        modal.hide();
+        
+        // Stop camera stream
+        const stream = video.srcObject;
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }, 'image/jpeg', 0.8);
+}
+
+// Enhanced file upload handler
+function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    // Validate file
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf', 'image/heic'];
+    if (!validTypes.includes(file.type)) {
+        alert('请上传有效的图片文件 (JPG, PNG, PDF, HEIC)');
+        input.value = '';
+        return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+        alert('文件大小不能超过 10MB');
+        input.value = '';
+        return;
+    }
+    
+    // Show upload progress
+    showUploadProgress();
+    
+    // Simulate upload process
+    setTimeout(() => {
+        showUploadPreview(file);
+    }, 1000);
+}
+
+// Show upload progress
+function showUploadProgress() {
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const uploadProgress = document.getElementById('uploadProgress');
+    
+    uploadContent.style.display = 'none';
+    uploadPreview.style.display = 'none';
+    uploadProgress.style.display = 'block';
+}
+
+// Show upload preview
+function showUploadPreview(file) {
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const previewImage = document.getElementById('previewImage');
+    const fileName = document.getElementById('fileName');
+    
+    uploadContent.style.display = 'none';
+    uploadProgress.style.display = 'none';
+    
+    // Set file name
+    fileName.textContent = file.name;
+    
+    // Show preview
+    if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+            previewImage.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else if (file.type === 'application/pdf') {
+        previewImage.src = '/static/images/pdf-icon.png';
+        previewImage.style.display = 'block';
+    }
+    
+    uploadPreview.style.display = 'block';
+    
+    // Auto-trigger OCR for images
+    if (file.type.startsWith('image/')) {
+        setTimeout(() => {
+            performOCR();
+        }, 500);
+    }
+}
+
+// Clear upload
+function clearUpload() {
+    const fileInput = document.getElementById('answerFile');
+    const uploadContent = document.getElementById('uploadContent');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const ocrResults = document.getElementById('ocrResults');
+    
+    fileInput.value = '';
+    uploadContent.style.display = 'block';
+    uploadPreview.style.display = 'none';
+    uploadProgress.style.display = 'none';
+    ocrResults.style.display = 'none';
+    
+    // Reset OCR status
+    const ocrStatus = document.getElementById('ocrStatus');
+    if (ocrStatus) {
+        ocrStatus.style.display = 'none';
+    }
+}
+
+// Enhanced OCR function
+function performOCR() {
+    const fileInput = document.getElementById('answerFile');
+    const ocrButton = document.getElementById('ocrButton');
+    const ocrResults = document.getElementById('ocrResults');
+    
+    if (!fileInput.files[0]) {
+        alert('请先上传图片文件');
+        return;
+    }
+    
+    // Show loading state
+    const originalText = ocrButton.innerHTML;
+    ocrButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>识别中...';
+    ocrButton.disabled = true;
+    
+    // Create FormData and upload file
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('question_id', window.currentQuestionId);
+    
+    fetch('/practice/ocr_process', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show OCR results
+            document.getElementById('ocrText').textContent = data.extracted_text || '未识别到文字内容';
+            ocrResults.style.display = 'block';
+            
+            // Show success status
+            const ocrStatus = document.getElementById('ocrStatus');
+            if (ocrStatus) {
+                ocrStatus.style.display = 'inline-block';
+            }
+            
+            showAlert('success', 'OCR识别完成！请检查识别结果是否正确。');
+        } else {
+            showAlert('error', data.message || 'OCR识别失败');
+        }
+    })
+    .catch(error => {
+        console.error('OCR error:', error);
+        showAlert('error', 'OCR识别过程中出错，请重试');
+    })
+    .finally(() => {
+        // Restore button state
+        ocrButton.innerHTML = originalText;
+        ocrButton.disabled = false;
+    });
+}
+
+// Accept OCR result
+function acceptOcrResult() {
+    const ocrText = document.getElementById('ocrText').textContent;
+    const answerText = document.getElementById('answerText');
+    
+    // Add OCR text to answer textarea
+    if (answerText.value.trim()) {
+        answerText.value += '\n\n' + ocrText;
+    } else {
+        answerText.value = ocrText;
+    }
+    
+    // Hide OCR results
+    document.getElementById('ocrResults').style.display = 'none';
+    
+    showAlert('success', 'OCR识别结果已添加到答案框中');
+    
+    // Focus on textarea for editing
+    answerText.focus();
+    answerText.scrollTop = answerText.scrollHeight;
+}
+
+// Reject OCR result
+function rejectOcrResult() {
+    // Hide OCR results
+    document.getElementById('ocrResults').style.display = 'none';
+    
+    // Allow user to try again
+    showAlert('info', '已放弃此次识别结果，您可以重新上传图片或手动输入答案');
+}
+
+// Add drag and drop functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('answerFile');
+    
+    if (uploadArea && fileInput) {
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        // Highlight drop area when item is dragged over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        // Handle dropped files
+        uploadArea.addEventListener('drop', handleDrop, false);
+    }
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function highlight(e) {
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.classList.add('border-primary', 'bg-light');
+}
+
+function unhighlight(e) {
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.classList.remove('border-primary', 'bg-light');
+}
+
+function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    const fileInput = document.getElementById('answerFile');
+    
+    if (files.length > 0) {
+        // Set the file to the input and trigger change event
+        fileInput.files = files;
+        handleFileUpload(fileInput);
+    }
+}
+
+function showAlert(type, message) {
+    // Create and show alert (you can customize this)
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of page
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+// Skip question
+function skipQuestion() {
+    if (confirm('确定要跳过这道题吗？')) {
+        fetch('{{ url_for("practice.skip_question") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                question_id: window.currentQuestionId,
+                session_id: window.sessionId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                nextQuestion();
+            }
+        });
+    }
+}
+
+// Next question (called from result modal)
+function nextQuestion() {
+    window.location.href = '{{ url_for("practice.next_question") }}';
+}
+
+// Direct next question (skip current question)
+function nextQuestionDirect() {
+    if (confirm('确定要跳过当前题目吗？')) {
+        window.location.href = '{{ url_for("practice.next_question") }}';
+    }
+}
+
+// Previous question
+function previousQuestion() {
+    window.location.href = '{{ url_for("practice.question") }}?direction=prev';
+}
+
+// End session
+function endSession() {
+    if (confirm('确定要结束练习吗？未完成的题目将被跳过。')) {
+        clearInterval(timerInterval);
+        window.location.href = '{{ url_for("practice.end_session") }}';
+    }
+}
+
+// Get AI hint
+function getAIHint() {
+    const hintDiv = document.getElementById('ai-hint');
+    hintDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> AI 正在分析题目...';
+    hintDiv.style.display = 'block';
+    
+    fetch('{{ url_for("practice.get_ai_hint") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            question_id: window.currentQuestionId,
+            question_text: '{{ question.question_text | replace("'", "\\'") }}'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            hintDiv.innerHTML = `<div class="alert alert-info py-2 small">${data.hint}</div>`;
+        } else {
+            hintDiv.innerHTML = '<div class="alert alert-warning py-2 small">暂时无法获取提示，请稍后重试</div>';
+        }
+    })
+    .catch(error => {
+        hintDiv.innerHTML = '<div class="alert alert-danger py-2 small">获取提示失败</div>';
+    });
+}
+
+// View explanation
+function viewExplanation() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('resultModal'));
+    modal.hide();
+    
+    // Show explanation in a new modal or expand current content
+    alert('查看详细解析功能开发中...');
+}
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    startTimer();
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            submitAnswer({{ question.id }});
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            skipQuestion();
+        } else if (e.key === 'ArrowLeft' && {{ current_index }} > 0) {
+            e.preventDefault();
+            previousQuestion();
+        }
+    });
+});
+</script>
+{% endblock %}
+

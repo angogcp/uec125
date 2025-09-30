@@ -1,0 +1,127 @@
+{% extends "debug/base.html" %}
+
+{% block title %}控制台 - UEC125 学习平台{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>
+            <i class="fas fa-tachometer-alt me-2"></i>
+            欢迎回来，{{ current_user.full_name or current_user.username }}！
+        </h2>
+        <p class="text-muted">年级：{{ current_user.grade }}</p>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>练习题目</h4>
+                        <h2>0</h2>
+                        <p>今日已练习</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-pencil-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>正确率</h4>
+                        <h2>0%</h2>
+                        <p>总体正确率</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>学习时长</h4>
+                        <h2>0h</h2>
+                        <p>本周累计</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-play me-2"></i>快速开始</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <i class="fas fa-calculator fa-3x text-primary mb-3"></i>
+                                <h5>数学练习</h5>
+                                <p class="text-muted">开始数学题目练习</p>
+                                <button class="btn btn-primary" disabled>
+                                    开始练习 (开发中)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <i class="fas fa-flask fa-3x text-success mb-3"></i>
+                                <h5>科学练习</h5>
+                                <p class="text-muted">开始科学题目练习</p>
+                                <button class="btn btn-success" disabled>
+                                    开始练习 (开发中)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle me-2"></i>系统状态</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    系统运行正常
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-wrench me-2"></i>
+                    功能开发中...
+                </div>
+                <p class="text-muted small">
+                    这是调试版本，用于测试基本功能。完整功能正在开发中。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
