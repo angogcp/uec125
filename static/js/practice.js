@@ -51,12 +51,7 @@ function setupEventListeners() {
         chapterSelect.addEventListener('change', updateQuestionCount);
     }
     
-    // Question type checkboxes
-    const typeCheckboxes = document.querySelectorAll('input[name="question_types"]');
-    typeCheckboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', updateQuestionCount);
-    });
-    
+    // Question type checkboxes\n// const typeCheckboxes = document.querySelectorAll('input[name=\"question_types\"]');\n// typeCheckboxes.forEach(checkbox => {\n//     checkbox.addEventListener('change', updateQuestionCount);\n// });\n
     // File upload listeners
     setupFileUploadListeners();
 }
@@ -153,12 +148,14 @@ function updateQuestionCount() {
     // Get current filter values
     const filters = getCurrentFilters();
     
+    // Create form data
+    const formData = new FormData();
+
+    // Add filter values to form data
+    filters.subjects.forEach(subject => formData.append('subjects', subject));\n    filters.grades.forEach(grade => formData.append('grades', grade));\n    filters.years.forEach(year => formData.append('years', year));\n    filters.chapters.forEach(chapter => formData.append('chapters', chapter));\n    filters.question_types.forEach(type => formData.append('question_types', type));\n
     fetch('/practice/count_questions', {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(filters)
+        body: formData
     })
     .then(response => response.json())
     .then(data => {
@@ -199,20 +196,7 @@ function getCurrentFilters() {
     const chapters = chapterSelect ? Array.from(chapterSelect.selectedOptions).map(option => option.value) : [];
     
     // Get selected question types
-    const questionTypes = [];
-    const typeCheckboxes = document.querySelectorAll('input[name="question_types"]:checked');
-    typeCheckboxes.forEach(checkbox => {
-        questionTypes.push(checkbox.value);
-    });
-    
-    return {
-        subjects: subjects,
-        grades: grades,
-        years: years,
-        chapters: chapters,
-        question_types: questionTypes
-    };
-}
+    const questionTypes = Array.from(document.getElementById('questionTypeSelect').selectedOptions).map(option => option.value);\n    \n    return {\n        subjects: subjects,\n        grades: grades,\n        years: years,\n        chapters: chapters,\n        question_types: questionTypes\n    };\n}
 
 // Selection helper functions
 function selectAllYears() {
@@ -356,17 +340,7 @@ function resetFilters() {
     }
     
     // Reset question types
-    const allTypeCheckbox = document.getElementById('typeAll');
-    if (allTypeCheckbox) {
-        allTypeCheckbox.checked = true;
-    }
-    
-    const otherTypeCheckboxes = document.querySelectorAll('input[name="question_types"]:not(#typeAll)');
-    otherTypeCheckboxes.forEach(checkbox => {
-        checkbox.checked = false;
-    });
-    
-    updateChapterOptions();
+    const questionTypeSelect = document.getElementById('questionTypeSelect');\n    if (questionTypeSelect) {\n        for (let option of questionTypeSelect.options) {\n            option.selected = true;\n        }\n    }\n    \n    updateChapterOptions();
     updateQuestionCount();
 }
 

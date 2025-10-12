@@ -9,6 +9,7 @@ from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
 from flask_mail import Mail
 from dotenv import load_dotenv
+from flask import send_from_directory
 
 # Load environment variables
 load_dotenv()
@@ -106,9 +107,16 @@ def create_app():
         
         # Create database tables
         db.create_all()
+
+
     
     return app
 
 if __name__ == '__main__':
     app = create_app()
     app.run(debug=True, host='0.0.0.0', port=5100)
+
+    # Serve images from images folder
+    @app.route('/images/<path:filename>')
+    def serve_image(filename):
+        return send_from_directory('images', filename)

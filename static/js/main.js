@@ -321,7 +321,7 @@ function submitAnswer(questionId = null) {
                 }, 3000);
             } else {
                 setTimeout(() => {
-                    window.location.href = '/practice/complete';
+                    window.location.href = '/practice/end_session';
                 }, 3000);
             }
         } else {
@@ -410,7 +410,7 @@ function nextQuestion() {
     questionStartTime = null;
     
     // Navigate to next question
-    window.location.href = '/practice/question';
+    window.location.href = '/practice/next_question';
 }
 
 // Initialize charts

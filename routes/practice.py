@@ -54,13 +54,24 @@ def index():
     # Get user statistics
     user_stats = get_user_practice_stats(current_user.id)
     
+    total_questions = Question.query.count()
+    total_years = len(years)
+    total_subjects = len(subjects)
+    total_grades = len(grades)
+    total_chapters = db.session.query(Chapter).count()
+    
     return render_template('practice/index.html',
                          subjects=subjects,
                          grades=grades,
                          years=years,
                          question_types=question_types,
                          grouped_chapters=grouped_chapters,
-                         user_stats=user_stats)
+                         user_stats=user_stats,
+                         total_questions=total_questions,
+                         total_years=total_years,
+                         total_subjects=total_subjects,
+                         total_grades=total_grades,
+                         total_chapters=total_chapters)
 
 def get_user_practice_stats(user_id):
     """Get comprehensive practice statistics for user"""
@@ -84,31 +95,41 @@ def get_user_practice_stats(user_id):
         'total_hours': total_hours
     }
 
-@practice_bp.route('/get_chapters')
+@practice_bp.route('/get_chapters', methods=['POST'])
 @login_required
 def get_chapters():
-    """Get chapters data for AJAX requests"""
+    """Get filtered chapters data for AJAX requests"""
     try:
-        chapters = db.session.query(Chapter).order_by(Chapter.subject, Chapter.grade, Chapter.name).all()
+        data = request.get_json()
+        subjects = data.get('subjects', [])
+        grades = data.get('grades', [])
         
-        # Group chapters by subject-grade
-        grouped_chapters = {}
+        query = db.session.query(Chapter)
+        if subjects:
+            query = query.filter(Chapter.subject.in_(subjects))
+        if grades:
+            query = query.filter(Chapter.grade.in_(grades))
+        
+        chapters = query.order_by(Chapter.subject, Chapter.grade, Chapter.name).all()
+        
+        chapter_list = []
         for chapter in chapters:
-            key = f"{chapter.subject}-{chapter.grade}"
-            if key not in grouped_chapters:
-                grouped_chapters[key] = []
-            
-            grouped_chapters[key].append({
+            chapter_list.append({
                 'id': chapter.id,
+                'display_name': f"{chapter.name} ({chapter.subject} {chapter.grade})",
                 'name': chapter.name,
                 'subject': chapter.subject,
                 'grade': chapter.grade
             })
         
-        return jsonify(grouped_chapters)
+        return jsonify({
+            'success': True,
+            'chapters': chapter_list
+        })
     except Exception as e:
         print(f"Error getting chapters: {e}")
-        return jsonify({}), 500
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 
 @practice_bp.route('/count_questions', methods=['POST'])
 @login_required
@@ -155,10 +176,10 @@ def count_questions():
         # Count questions
         count = query.count()
         
-        return jsonify({'count': count})
+        return jsonify({'success': True, 'count': count})
     except Exception as e:
         print(f"Error counting questions: {e}")
-        return jsonify({'count': 0}), 500
+        return jsonify({'success': False, 'count': 0}), 500
 
 @practice_bp.route('/ocr_process', methods=['POST'])
 @login_required
@@ -224,128 +245,95 @@ def ocr_process():
 def start_session():
     """Start a new practice session with filters"""
     try:
-        print(f"Starting practice session for user: {current_user.username}")
-        
-        # Get filter parameters
-        filters = {
-            'subjects': request.form.getlist('subjects'),
-            'grades': request.form.getlist('grades'),
-            'years': request.form.getlist('years'),
-            'question_types': request.form.getlist('question_types'),
-            'chapters': request.form.getlist('chapters')
-        }
-        
-        practice_mode = request.form.get('practice_mode', 'sequential')
-        time_limit = request.form.get('time_limit', type=int, default=30)
-        question_count = request.form.get('question_count', type=int, default=10)
-        difficulty = request.form.get('difficulty', '')
-        
-        print(f"Filters: {filters}")
-        print(f"Mode: {practice_mode}, Time: {time_limit}, Count: {question_count}")
-        
-        # Handle "all" values and empty selections
-        if 'all' in filters['years']:
-            filters['years'] = []
-        if 'all' in filters['question_types']:
-            filters['question_types'] = []
-        
-        # If no subjects selected, use all available
-        if not filters['subjects']:
-            all_subjects = db.session.query(Chapter.subject).distinct().all()
-            filters['subjects'] = [s[0] for s in all_subjects if s[0]]
-            print(f"No subjects selected, using all: {filters['subjects']}")
-        
-        # If no grades selected, use all available
-        if not filters['grades']:
-            all_grades = db.session.query(Chapter.grade).distinct().all()
-            filters['grades'] = [g[0] for g in all_grades if g[0]]
-            print(f"No grades selected, using all: {filters['grades']}")
-        
-        # Build query based on filters
-        query = db.session.query(Question).join(Section).join(Chapter)
-        
+        # Get filter parameters from form
+        subjects = request.form.getlist('subjects')
+        grades = request.form.getlist('grades')
+        years = request.form.getlist('years')
+        question_types = request.form.getlist('question_types')
+        chapters = request.form.getlist('chapters')
+        duration = request.form.get('duration', 20, type=int)
+        shuffle = request.form.get('shuffle', 1, type=int)
+
+        # Build query to get questions
+        query = db.session.query(Question)
+
         # Apply filters
-        if filters['subjects']:
-            query = query.filter(Chapter.subject.in_(filters['subjects']))
-        if filters['grades']:
-            query = query.filter(Chapter.grade.in_(filters['grades']))
-        if filters['years']:
-            query = query.filter(Question.year.in_(filters['years']))
-        if filters['question_types']:
-            query = query.filter(Question.question_type.in_(filters['question_types']))
-        if filters['chapters']:
-            chapter_ids = [int(c) for c in filters['chapters'] if c.isdigit()]
-            if chapter_ids:
-                query = query.filter(Chapter.id.in_(chapter_ids))
-        if difficulty:
-            query = query.filter(Question.difficulty == difficulty)
-        
-        # Get questions with limit handling
-        if question_count == 0:  # All questions
-            if practice_mode == 'random':
-                questions = query.order_by(func.random()).all()
-            else:
-                questions = query.order_by(Question.id).all()
-        else:  # Limited number
-            if practice_mode == 'random':
-                # For random mode, get random questions
-                questions = query.order_by(func.random()).limit(question_count).all()
-            else:
-                # For sequential mode, ensure we get diverse question content
-                # Get questions grouped by text to avoid duplicates
-                all_questions = query.all()
-                
-                # Group questions by question text to get unique content
-                unique_questions = {}
-                for q in all_questions:
-                    text_key = q.question_text[:50]  # Use first 50 chars as key
-                    if text_key not in unique_questions:
-                        unique_questions[text_key] = q
-                
-                # Take the requested number of unique questions
-                unique_list = list(unique_questions.values())
-                questions = unique_list[:question_count] if len(unique_list) >= question_count else unique_list
-                
-                print(f"Selected {len(questions)} unique questions from {len(all_questions)} total questions")
-        
-        print(f"Found {len(questions)} questions")
-        
+        if subjects or grades or chapters:
+            # Join with chapters if filtering by subject/grade/chapter
+            if subjects or grades:
+                query = query.join(Section).join(Chapter)
+
+                if subjects:
+                    query = query.filter(Chapter.subject.in_(subjects))
+                if grades:
+                    query = query.filter(Chapter.grade.in_(grades))
+
+            if chapters:
+                # Filter by specific chapters
+                chapter_ids = [int(id) for id in chapters if id.isdigit()]
+                if chapter_ids:
+                    query = query.join(Section).join(Chapter).filter(Chapter.id.in_(chapter_ids))
+
+        # Filter by years
+        if years:
+            year_strings = [str(year) for year in years]
+            query = query.filter(Question.year.in_(year_strings))
+
+        # Filter by question types
+        if question_types:
+            query = query.filter(Question.question_type.in_(question_types))
+
+        # Get questions
+        questions = query.all()
+
         if not questions:
-            flash('没有找到符合条件的题目，请调整筛选条件。', 'warning')
-            print("No questions found, redirecting back")
+            flash('没有符合条件的题目，请调整筛选条件。', 'warning')
             return redirect(url_for('practice.index'))
-        
+
+        # Shuffle questions if requested
+        if shuffle == 1:
+            import random
+            random.shuffle(questions)
+
         # Create study session
-        study_session = StudySession(user_id=current_user.id)
-        study_session.session_name = f"练习 - {datetime.now().strftime('%Y-%m-%d %H:%M')}"
-        study_session.set_filters(filters)
-        study_session.total_questions = len(questions)
-        
+        study_session = StudySession(
+            user_id=current_user.id,
+            total_questions=len(questions),
+            session_name=f"练习 - {len(questions)}道题目",
+            started_at=datetime.utcnow()
+        )
         db.session.add(study_session)
-        db.session.flush()
-        
-        print(f"Created study session: {study_session.id}")
-        
-        # Store session data
+        db.session.commit()
+
+        # Store filters in session as JSON
+        filter_data = {
+            'subjects': subjects,
+            'grades': grades,
+            'years': years,
+            'question_types': question_types,
+            'chapters': chapters,
+            'duration': duration,
+            'shuffle': shuffle
+        }
+        study_session.set_filters(filter_data)
+        db.session.commit()
+
+        # Store session data in Flask session
         session['current_session_id'] = study_session.id
         session['question_ids'] = [q.id for q in questions]
         session['current_question_index'] = 0
-        session['session_start_time'] = datetime.utcnow().timestamp()
-        session['time_limit_minutes'] = time_limit
-        
-        print(f"Session data stored: {session.get('current_session_id')}")
-        
-        db.session.commit()
-        
-        print("Redirecting to question page")
+        session['session_start_time'] = int(datetime.utcnow().timestamp())
+        session['time_limit_minutes'] = duration
+        session.permanent = True
+
+        flash(f'练习已开始！共{len(questions)}道题目，时长限制{duration}分钟。', 'success')
         return redirect(url_for('practice.question'))
-        
+
     except Exception as e:
-        print(f"Error starting session: {e}")
+        print(f"Error starting practice session: {e}")
         import traceback
         traceback.print_exc()
-        db.session.rollback()
-        flash('启动练习会话时出错，请重试', 'error')
+        flash(f'启动练习时出错：{str(e)}', 'error')
         return redirect(url_for('practice.index'))
 
 @practice_bp.route('/question')
@@ -377,8 +365,11 @@ def question():
             flash('题目不存在，请重新开始练习。', 'error')
             return redirect(url_for('practice.index'))
         
-        print(f"Displaying question ID: {question.id}, Index: {current_index}, Text: {question.question_text[:50]}...")
-        
+        try:
+            print(f"Displaying question ID: {question.id}, Index: {current_index}")
+        except Exception as e:
+            print(f"Error logging question details: {e}")
+
         # Calculate time remaining
         start_time = session.get('session_start_time')
         time_limit = session.get('time_limit_minutes', 30)
@@ -395,8 +386,68 @@ def question():
         skipped_count = 0  # TODO: Track skipped questions
         remaining_count = len(question_ids) - current_index - 1
         
+        import re
+        processed_text = question.question_text
+        
+        # 从问题文本中移除选项部分（如果是选择题）
+        if question.question_type == '选择题' or (question.options and len(question.options.strip()) > 0):
+            # 移除选项部分，通常是以A. B. C. D. E.开头的行
+            processed_text = re.sub(r'(?m)^[A-E]\.\s+.*$', '', processed_text)
+            # 清理可能留下的多余空行
+            processed_text = re.sub(r'<br><br>+', '<br><br>', processed_text)
+        
+        # 更强大的图片处理 - 处理多种可能的格式
+        # 处理 ![]换行(images/hash) 格式
+        processed_text = re.sub(r'!\[\][\s\n]*\(images/([a-f0-9]+)\)', 
+                               r'<img src="/images/\1.jpg" alt="Question Image" class="img-fluid" style="max-width: 100%;">', 
+                               processed_text)
+                               
+        # 处理 ![](images/hash) 格式
+        processed_text = re.sub(r'!\[\]\(images/([a-f0-9]+)\)', 
+                               r'<img src="/images/\1.jpg" alt="Question Image" class="img-fluid" style="max-width: 100%;">', 
+                               processed_text)
+                               
+        # 处理单独的 (images/hash) 引用
+        processed_text = re.sub(r'(?<!\!)\(images/([a-f0-9]+)\)', 
+                               r'<img src="/images/\1.jpg" alt="Question Image" class="img-fluid" style="max-width: 100%;">', 
+                               processed_text)
+
+        # Process LaTeX math expressions for MathJax
+        processed_text = re.sub(r'(\\frac(?:\[\d+\])?\{[^}]+\}\{[^}]+\})', r'\(\1\)', processed_text)
+        processed_text = re.sub(r'(\\sqrt(?:\[\d+\])?\{[^}]+\})', r'\(\1\)', processed_text)
+        processed_text = processed_text.replace('\n', '<br>')
+
+        processed_options = []
+        # 确保问题类型正确 - 检查是否有选项但被标记为非选择题
+        if question.question_type == '选择题' or (question.options and len(question.options.strip()) > 0):
+            # 如果有选项但类型不是选择题，强制设置为选择题
+            if question.question_type != '选择题':
+                print(f"修正问题类型: ID {question.id} 从 {question.question_type} 到 选择题")
+                question.question_type = '选择题'
+                db.session.commit()
+                
+            for opt in question.get_options():
+                # Fix LaTeX expressions in options by adding delimiters
+                processed_opt = opt
+                # Check if the option already has LaTeX delimiters
+                if '\\(' not in processed_opt and '\\[' not in processed_opt:
+                    # Process specific LaTeX patterns
+                    if '\\frac' in processed_opt:
+                        processed_opt = '$' + processed_opt + '$'
+                    elif '\\sqrt' in processed_opt:
+                        processed_opt = '$' + processed_opt + '$'
+                processed_options.append({'value': opt, 'display': processed_opt})
+        
+        # 确保作答题类型正确 - 如果没有选项但被标记为选择题
+        elif question.question_type == '选择题' and (not question.options or len(question.options.strip()) == 0):
+            print(f"修正问题类型: ID {question.id} 从 选择题 到 作答题")
+            question.question_type = '作答题'
+            db.session.commit()
+
         return render_template('practice/question.html',
                              question=question,
+                             processed_text=processed_text,
+                             processed_options=processed_options,
                              current_index=current_index,
                              total_questions=len(question_ids),
                              session_id=session_id,
@@ -422,15 +473,31 @@ def submit_answer():
         session_id = request.form.get('session_id', type=int)
         user_answer = request.form.get('answer', '').strip()
         
-        if not question_id or not session_id or not user_answer:
+        if not question_id or not session_id:
             return jsonify({'success': False, 'message': '缺少必要参数'})
+        if not user_answer:
+            return jsonify({'success': False, 'message': '请提供答案'})
         
         question = Question.query.get(question_id)
         if not question:
             return jsonify({'success': False, 'message': '题目不存在'})
         
+        # 确保答案可用，如果答案为None或空字符串，设置为默认值
+        if not question.answer or question.answer.strip() == "":
+            question.answer = "暂无标准答案"
+            answer_available = False
+        else:
+            answer_available = True
+            
+        # 确保解释可用
+        if not question.explanation or question.explanation.strip() == "":
+            question.explanation = "暂无解析"
+            
         # Check if correct
-        is_correct = user_answer.strip() == question.answer.strip()
+        if answer_available and question.answer != "暂无标准答案":
+            is_correct = user_answer.strip() == question.answer.strip()
+        else:
+            is_correct = False
         
         # Record the practice
         record = PracticeRecord(
@@ -451,19 +518,25 @@ def submit_answer():
                 study_session.correct_answers += 1
         
         db.session.commit()
-        
+
+        current_index = session.get('current_question_index', 0)
+        question_ids = session.get('question_ids', [])
+        has_next = current_index + 1 < len(question_ids)
+
         return jsonify({
             'success': True,
             'is_correct': is_correct,
-            'correct_answer': question.answer,
+            'correct_answer': question.answer if answer_available else '',
             'user_answer': user_answer,
-            'explanation': question.explanation
+            'explanation': question.explanation,
+            'has_next': has_next,
+            'answer_available': answer_available
         })
         
     except Exception as e:
         print(f"Error submitting answer: {e}")
         db.session.rollback()
-        return jsonify({'success': False, 'message': '提交答案时出错'})
+        return jsonify({'success': False, 'message': f'提交答案时出错: {str(e)}'})
 
 @practice_bp.route('/get_chapters_filtered', methods=['POST'])
 @login_required

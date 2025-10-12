@@ -40,20 +40,20 @@
         <div class="col-lg-8">
             <!-- Question Text -->
             <div class="question-text">
-                <h4 class="mb-3">{{ question.question_text }}</h4>
+                <h4 class="mb-3">{{ processed_text | safe }}</h4>
                 
                 {% if question.question_type == '选择题' %}
                 <form id="answerForm" method="POST" action="{{ url_for('practice.submit_answer') }}">
                     <input type="hidden" name="question_id" value="{{ question.id }}">
                     <input type="hidden" name="session_id" value="{{ session_id }}">
                     
-                    <div class="question-options">
-                        {% for option in question.get_options() %}
+                    <div class="question-options mt-3">
+                        {% for opt in processed_options %}
                         <div class="form-check option-item">
                             <input class="form-check-input" type="radio" name="answer" 
-                                   id="option{{ loop.index }}" value="{{ option }}" required>
+                                   id="option{{ loop.index }}" value="{{ opt.value }}" required>
                             <label class="form-check-label w-100" for="option{{ loop.index }}">
-                                <strong>{{ ['A', 'B', 'C', 'D'][loop.index0] }}.</strong> {{ option }}
+                                {{ opt.display | safe }}
                             </label>
                         </div>
                         {% endfor %}
@@ -326,7 +326,7 @@
                     <i class="fas fa-forward me-2"></i>跳过
                 </button>
                 
-                <button type="button" class="btn btn-primary" onclick="submitAnswer({{ question.id }})">
+                <button type="submit" class="btn btn-primary" form="answerForm">
                     <i class="fas fa-check me-2"></i>提交答案
                 </button>
                 
@@ -692,24 +692,26 @@ function appendOCRToAnswer() {
 // Enhanced drag and drop support
 document.addEventListener('DOMContentLoaded', function() {
     const uploadArea = document.getElementById('uploadArea');
-    
-    // Prevent default drag behaviors
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, preventDefaults, false);
-        document.body.addEventListener(eventName, preventDefaults, false);
-    });
-    
-    // Highlight drop area when item is dragged over it
-    ['dragenter', 'dragover'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, highlight, false);
-    });
-    
-    ['dragleave', 'drop'].forEach(eventName => {
-        uploadArea.addEventListener(eventName, unhighlight, false);
-    });
-    
-    // Handle dropped files
-    uploadArea.addEventListener('drop', handleDrop, false);
+
+    if (uploadArea) {
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        // Highlight drop area when item is dragged over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        // Handle dropped files
+        uploadArea.addEventListener('drop', handleDrop, false);
+    }
     
     function preventDefaults(e) {
         e.preventDefault();
@@ -768,26 +770,48 @@ function showToast(message, type = 'info') {
 // Show result modal
 function showResult(data) {
     const resultContent = document.getElementById('resultContent');
-    const isCorrect = data.is_correct;
     
-    resultContent.innerHTML = `
-        <div class="text-center mb-3">
-            <i class="fas ${isCorrect ? 'fa-check-circle text-success' : 'fa-times-circle text-danger'} fa-3x"></i>
-            <h4 class="mt-2 ${isCorrect ? 'text-success' : 'text-danger'}">
-                ${isCorrect ? '回答正确！' : '回答错误'}
-            </h4>
-        </div>
-        <div class="row">
-            <div class="col-6">
-                <strong>你的答案：</strong><br>
-                <span class="${isCorrect ? 'text-success' : 'text-danger'}">${data.user_answer}</span>
+    let content = '';
+    if (data.answer_available) {
+        const isCorrect = data.is_correct;
+        content = `
+            <div class="text-center mb-3">
+                <i class="fas ${isCorrect ? 'fa-check-circle text-success' : 'fa-times-circle text-danger'} fa-3x"></i>
+                <h4 class="mt-2 ${isCorrect ? 'text-success' : 'text-danger'}">
+                    ${isCorrect ? '回答正确！' : '回答错误'}
+                </h4>
             </div>
-            <div class="col-6">
-                <strong>正确答案：</strong><br>
-                <span class="text-success">${data.correct_answer}</span>
+            <div class="row">
+                <div class="col-6">
+                    <strong>你的答案：</strong><br>
+                    <span class="${isCorrect ? 'text-success' : 'text-danger'}">${data.user_answer}</span>
+                </div>
+                <div class="col-6">
+                    <strong>正确答案：</strong><br>
+                    <span class="text-success">${data.correct_answer}</span>
+                </div>
             </div>
-        </div>
-        ${data.explanation ? `<div class="mt-3"><strong>解析：</strong><br>${data.explanation}</div>` : ''}
+            ${data.explanation ? `<div class="mt-3"><strong>解析：</strong><br>${data.explanation}</div>` : ''}
+        `;
+    } else {
+        content = `
+            <div class="text-center mb-3">
+                <i class="fas fa-info-circle text-info fa-3x"></i>
+                <h4 class="mt-2 text-info">
+                    无标准答案可用
+                </h4>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <strong>你的答案：</strong><br>
+                    <span>${data.user_answer}</span>
+                </div>
+            </div>
+            <p class="mt-3">此题目暂无标准答案，你的回答已记录。请咨询老师或自行验证。</p>
+            ${data.explanation ? `<div class="mt-3"><strong>解析：</strong><br>${data.explanation}</div>` : ''}
+        `;
+    }
+    content += `
         <div class="mt-3">
             <div class="progress">
                 <div class="progress-bar" id="autoNextProgress" style="width: 0%"></div>
@@ -795,6 +819,7 @@ function showResult(data) {
             <small class="text-muted text-center d-block mt-1" id="autoNextText">5秒后自动跳转到下一题...</small>
         </div>
     `;
+    resultContent.innerHTML = content;
     
     const modal = new bootstrap.Modal(document.getElementById('resultModal'));
     modal.show();
@@ -1267,12 +1292,21 @@ function viewExplanation() {
 // Initialize page
 document.addEventListener('DOMContentLoaded', function() {
     startTimer();
-    
+
+    // Handle form submission via AJAX
+    const answerForm = document.getElementById('answerForm');
+    if (answerForm) {
+        answerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitAnswerViaAjax();
+        });
+    }
+
     // Add keyboard shortcuts
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            submitAnswer({{ question.id }});
+            submitAnswerViaAjax();
         } else if (e.key === 'ArrowRight') {
             e.preventDefault();
             skipQuestion();
@@ -1282,6 +1316,49 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
+function submitAnswerViaAjax() {
+    const form = document.getElementById('answerForm');
+    const formData = new FormData(form);
+
+    // Show loading state
+    const submitButton = document.querySelector('button[type="submit"], button[form="answerForm"]');
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>提交中...';
+    }
+
+    fetch(form.action, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showResult(data);
+        } else {
+            alert('提交答案失败：' + (data.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('Submit error:', error);
+        alert('提交答案时出错，请重试');
+    })
+    .finally(() => {
+        // Restore button state
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.innerHTML = '<i class="fas fa-check me-2"></i>提交答案';
+        }
+    });
+}
+
+// Re-render MathJax
+if (typeof MathJax !== 'undefined') {
+    MathJax.startup.promise.then(() => {
+        MathJax.typesetPromise();
+    });
+}
 </script>
 {% endblock %}
 

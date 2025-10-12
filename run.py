@@ -16,11 +16,11 @@ if __name__ == '__main__':
     host = os.getenv('FLASK_HOST', '0.0.0.0')  # Changed to 0.0.0.0 for network access
     port = int(os.getenv('FLASK_PORT', 5100))
     
-    print("🚀 Starting UEC125 Learning Platform")
-    print(f"📍 Running on http://127.0.0.1:{port}")
-    print(f"📍 Network access: http://192.168.0.109:{port}")  # Your actual IP
-    print("📚 Demo Account: username='demo', password='Demo123456'")
-    print("⏹️  Press Ctrl+C to stop the server")
+    print("Starting UEC125 Learning Platform")
+    print(f"Running on http://127.0.0.1:{port}")
+    print(f"Network access: http://192.168.0.109:{port}")  # Your actual IP
+    print("Demo Account: username='demo', password='Demo123456'")
+    print("Press Ctrl+C to stop the server")
     print("-" * 50)
     
     # Run the app
